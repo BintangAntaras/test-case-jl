@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@fastify/type-provider-typebox": "^6.3.1",
+    "fastify": "^5.12.10",
+    "typebox": "^1.4.12"
+  }
+}
