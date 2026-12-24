@@ -47,3 +47,9 @@ export const ProductListSchema = Type.Object({
   page: Type.Integer(),
   limit: Type.Integer(),
 })
+
+export const ImportResultSchema = Type.Object({
+  total: Type.Integer(),
+  imported: Type.Integer(),
+  skipped: Type.Integer(),
+})

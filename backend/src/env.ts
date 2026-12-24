@@ -7,4 +7,5 @@ export const config = {
   databaseUrl:
     process.env.DATABASE_URL ??
     'postgres://postgres:postgres@localhost:5432/jubelio',
+  dummyJsonUrl: process.env.DUMMYJSON_URL ?? 'https://dummyjson.com',
 }

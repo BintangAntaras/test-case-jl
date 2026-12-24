@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import {
   CreateProductSchema,
+  ImportResultSchema,
   ListQuerySchema,
   ProductListSchema,
   ProductSchema,
@@ -10,6 +11,16 @@ import {
 import * as service from '../services/products.ts'
 
 export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
+  app.post(
+    '/products/import',
+    {
+      schema: {
+        response: { 200: ImportResultSchema },
+      },
+    },
+    async () => service.importFromDummyJson()
+  )
+
   app.get(
     '/products',
     {

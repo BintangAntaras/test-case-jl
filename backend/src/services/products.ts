@@ -1,3 +1,4 @@
+import { fetchAllProducts } from '../clients/dummyjson.ts'
 import { Conflict, NotFound } from '../errors.ts'
 import * as repo from '../repositories/products.ts'
 import type {
@@ -33,4 +34,10 @@ export async function update(sku: string, data: UpdateProduct) {
 export async function remove(sku: string) {
   const deleted = await repo.remove(sku)
   if (!deleted) throw NotFound(`Product '${sku}' not found`)
+}
+
+export async function importFromDummyJson() {
+  const rows = await fetchAllProducts()
+  const imported = await repo.bulkInsertIgnore(rows)
+  return { total: rows.length, imported, skipped: rows.length - imported }
 }

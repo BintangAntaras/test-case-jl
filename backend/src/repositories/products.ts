@@ -1,9 +1,15 @@
-import { db } from '../db.ts'
+import type { ImportRow } from '../clients/dummyjson.ts'
+import { db, pgp } from '../db.ts'
 import type {
   CreateProduct,
   Product,
   UpdateProduct,
 } from '../schemas/products.ts'
+
+const importColumns = new pgp.helpers.ColumnSet(
+  ['sku', 'title', 'image', 'price', 'description'],
+  { table: 'products' }
+)
 
 // price -> float8 so it serializes as a JSON number (NUMERIC comes back as text).
 // stock is calculated as the sum of its adjustments' qty.
@@ -72,6 +78,17 @@ export async function update(
     { ...data, sku, description: data.description ?? null }
   )
   return updated ? findBySku(updated.sku) : null
+}
+
+// Inserts many products in one statement, skipping SKUs that already exist.
+// Returns how many rows were actually inserted (new SKUs).
+export async function bulkInsertIgnore(rows: ImportRow[]): Promise<number> {
+  if (rows.length === 0) return 0
+  const insert = pgp.helpers.insert(rows, importColumns)
+  const inserted = await db.any<{ sku: string }>(
+    `${insert} ON CONFLICT (sku) DO NOTHING RETURNING sku`
+  )
+  return inserted.length
 }
 
 export async function remove(sku: string): Promise<boolean> {
