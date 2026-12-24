@@ -5,16 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch server.ts",
-    "start": "tsx server.ts"
+    "start": "tsx server.ts",
+    "migrate": "tsx migrate.ts"
   },
   "dependencies": {
     "@fastify/type-provider-typebox": "^6.3.1",
     "fastify": "^5.12.10",
+    "pg-promise": "^12.9.0",
     "typebox": "^1.4.12"
   },
   "devDependencies": {
+    "@types/node": "^22.10.1",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
-    "@types/node": "^22.10.1"
+    "typescript": "^5.7.2"
   }
 }
