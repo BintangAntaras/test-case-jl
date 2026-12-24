@@ -11,3 +11,4 @@ export class HttpError extends Error {
 export const NotFound = (message: string) => new HttpError(404, message)
 export const Conflict = (message: string) => new HttpError(409, message)
 export const BadRequest = (message: string) => new HttpError(400, message)
+export const Unprocessable = (message: string) => new HttpError(422, message)

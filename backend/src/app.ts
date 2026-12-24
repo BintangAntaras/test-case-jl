@@ -1,5 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 import Fastify, { type FastifyError } from 'fastify'
+import { adjustmentRoutes } from './routes/adjustments.ts'
 import { productRoutes } from './routes/products.ts'
 import { rootRoutes } from './routes/root.ts'
 
@@ -14,6 +15,7 @@ export function buildApp() {
 
   app.register(rootRoutes)
   app.register(productRoutes)
+  app.register(adjustmentRoutes)
 
   return app
 }
