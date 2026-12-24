@@ -3,7 +3,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { db, pgp } from './db.ts'
 
-const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), 'migrations')
+const migrationsDir = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'migrations'
+)
 
 async function migrate() {
   await db.none(`
