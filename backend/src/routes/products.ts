@@ -1,0 +1,73 @@
+import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
+import {
+  CreateProductSchema,
+  ListQuerySchema,
+  ProductListSchema,
+  ProductSchema,
+  SkuParamsSchema,
+  UpdateProductSchema,
+} from '../schemas/products.ts'
+import * as service from '../services/products.ts'
+
+export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
+  app.get(
+    '/products',
+    {
+      schema: {
+        querystring: ListQuerySchema,
+        response: { 200: ProductListSchema },
+      },
+    },
+    async (request) => service.list(request.query)
+  )
+
+  app.get(
+    '/products/:sku',
+    {
+      schema: {
+        params: SkuParamsSchema,
+        response: { 200: ProductSchema },
+      },
+    },
+    async (request) => service.detail(request.params.sku)
+  )
+
+  app.post(
+    '/products',
+    {
+      schema: {
+        body: CreateProductSchema,
+        response: { 201: ProductSchema },
+      },
+    },
+    async (request, reply) => {
+      const product = await service.create(request.body)
+      return reply.status(201).send(product)
+    }
+  )
+
+  app.put(
+    '/products/:sku',
+    {
+      schema: {
+        params: SkuParamsSchema,
+        body: UpdateProductSchema,
+        response: { 200: ProductSchema },
+      },
+    },
+    async (request) => service.update(request.params.sku, request.body)
+  )
+
+  app.delete(
+    '/products/:sku',
+    {
+      schema: {
+        params: SkuParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      await service.remove(request.params.sku)
+      return reply.status(204).send()
+    }
+  )
+}
