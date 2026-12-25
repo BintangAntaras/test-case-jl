@@ -154,8 +154,10 @@ maintaining a denormalized counter on every write.
 
 JWT Bearer auth with two roles:
 
-- **Guest / `user`** — can **browse products** (list + detail) and `GET /health`. Those
-  reads are public; a logged-in `user` currently sees the same.
+- **Guest** — can **browse products** (list + detail) and `GET /health`. These reads
+  are public.
+- **`user`** — browse + **simulate buying** a product (records a stock-out
+  adjustment; cannot buy more than is in stock).
 - **`admin`** — everything above **plus** all product writes/import and the entire
   adjustments feature.
 
@@ -163,13 +165,10 @@ The register page always creates a `user`. The **admin is created with the
 `seed:admin` script** (there is no self-service admin signup). The frontend stores
 the token in `localStorage` and sends it as `Authorization: Bearer <token>`.
 
-> _Planned:_ a logged-in `user` will be able to "simulate buying" a product
-> (deferred).
-
 ### API
 
 Endpoints marked **🔒 admin** require a valid admin Bearer token (`401` if missing,
-`403` if the caller is not an admin).
+`403` if not an admin). Endpoints marked **🔑** require any logged-in user.
 
 #### Auth
 
@@ -185,6 +184,7 @@ Endpoints marked **🔒 admin** require a valid admin Bearer token (`401` if mis
 | -------- | -------------------------- | ------------------------------------------- |
 | `GET`    | `/products?page=&limit=`   | Paginated list (default `limit=8`), incl. `stock` |
 | `GET`    | `/products/:sku`           | Detail                                      |
+| `POST`   | `/products/:sku/buy`       | 🔑 any logged-in user — buy `{ qty }` (stock-out) |
 | `POST`   | `/products`                | 🔒 admin — Create (`409` on duplicate SKU)  |
 | `PUT`    | `/products/:sku`           | 🔒 admin — Update (`sku` is immutable)      |
 | `DELETE` | `/products/:sku`           | 🔒 admin — Delete (cascades to adjustments) |
@@ -263,7 +263,8 @@ frontend/
 ```
 
 - **Products** (`/products`) — card grid with images, **infinite scroll** (8 per
-  page, via `IntersectionObserver`), detail in a **modal**. Add, delete, and
+  page, via `IntersectionObserver`), detail in a **modal**. The detail modal lets a
+  logged-in user **buy** (choose a quantity; stock updates live). Add, delete, and
   **Import from DummyJSON** are shown to admins only.
 - **Adjustments** (`/adjustments`) — **admin only** (non-admins are redirected).
   Table with **pagination** (10 per page), add (SKU + qty), inline **edit**,
