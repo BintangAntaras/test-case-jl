@@ -129,7 +129,7 @@ export default function AdjustmentsPage() {
                     a.qty
                   )}
                 </td>
-                <td className="px-4 py-2">${a.amount.toFixed(2)}</td>
+                <td className="px-4 py-2">${Math.abs(a.amount).toFixed(2)}</td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-2">
                     {editingId === a.id ? (
