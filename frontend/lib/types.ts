@@ -1,3 +1,16 @@
+export type Role = 'admin' | 'user'
+
+export interface User {
+  id: number
+  email: string
+  role: Role
+}
+
+export interface AuthResponse {
+  token: string
+  user: User
+}
+
 export interface Product {
   sku: string
   title: string

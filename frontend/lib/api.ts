@@ -1,13 +1,27 @@
 import type {
   Adjustment,
+  AuthResponse,
   CreateProductInput,
   ImportResult,
   Paginated,
   Product,
   UpdateProductInput,
+  User,
 } from './types'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
+const TOKEN_KEY = 'jubelio_token'
+
+export function getToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function setToken(token: string | null): void {
+  if (typeof window === 'undefined') return
+  if (token) localStorage.setItem(TOKEN_KEY, token)
+  else localStorage.removeItem(TOKEN_KEY)
+}
 
 /** Error carrying the backend's message + HTTP status, so the UI can show it. */
 export class ApiError extends Error {
@@ -33,6 +47,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     ? { 'content-type': 'application/json' }
     : {}
 
+  const token = getToken()
+  if (token) headers.authorization = `Bearer ${token}`
+
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: { ...headers, ...options?.headers },
@@ -56,6 +73,20 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 const sku = (s: string) => encodeURIComponent(s)
 
 export const api = {
+  auth: {
+    register: (email: string, password: string) =>
+      request<AuthResponse>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    login: (email: string, password: string) =>
+      request<AuthResponse>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    me: () => request<User>('/auth/me'),
+  },
+
   products: {
     list: (page: number, limit = 8) =>
       request<Paginated<Product>>(`/products?page=${page}&limit=${limit}`),

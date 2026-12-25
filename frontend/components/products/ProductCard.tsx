@@ -5,7 +5,7 @@ import type { Product } from '@/lib/types'
 interface ProductCardProps {
   product: Product
   onOpen: () => void
-  onDelete: () => void
+  onDelete?: () => void
 }
 
 export function ProductCard({ product, onOpen, onDelete }: ProductCardProps) {
@@ -41,13 +41,15 @@ export function ProductCard({ product, onOpen, onDelete }: ProductCardProps) {
           <span className="text-xs text-gray-500">Stock: {product.stock}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={onDelete}
-          className="mt-2 rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50"
-        >
-          Delete
-        </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="mt-2 rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+          >
+            Delete
+          </button>
+        )}
       </div>
     </div>
   )

@@ -1,11 +1,16 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AddAdjustmentModal } from '@/components/adjustments/AddAdjustmentModal'
 import { errorMessage } from '@/lib/api'
 import { useAdjustmentsStore } from '@/store/adjustments'
+import { useAuthStore } from '@/store/auth'
 
 export default function AdjustmentsPage() {
+  const router = useRouter()
+  const initialized = useAuthStore((s) => s.initialized)
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
   const items = useAdjustmentsStore((s) => s.items)
   const page = useAdjustmentsStore((s) => s.page)
   const total = useAdjustmentsStore((s) => s.total)
@@ -21,11 +26,21 @@ export default function AdjustmentsPage() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editQty, setEditQty] = useState('')
 
+  // Admin-only page: redirect non-admins once auth has been resolved.
   useEffect(() => {
-    load(1)
-  }, [load])
+    if (!initialized) return
+    if (!isAdmin) router.replace('/products')
+  }, [initialized, isAdmin, router])
+
+  useEffect(() => {
+    if (isAdmin) load(1)
+  }, [isAdmin, load])
 
   const totalPages = Math.max(1, Math.ceil(total / limit))
+
+  if (!initialized || !isAdmin) {
+    return <p className="py-16 text-center text-gray-500">Loading…</p>
+  }
 
   function startEdit(id: number, qty: number) {
     setActionError(null)

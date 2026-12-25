@@ -5,6 +5,7 @@ import { ProductCard } from '@/components/products/ProductCard'
 import { ProductDetailModal } from '@/components/products/ProductDetailModal'
 import { ProductFormModal } from '@/components/products/ProductFormModal'
 import { errorMessage } from '@/lib/api'
+import { useAuthStore } from '@/store/auth'
 import { useProductsStore } from '@/store/products'
 
 export default function ProductsPage() {
@@ -15,6 +16,7 @@ export default function ProductsPage() {
   const loadNext = useProductsStore((s) => s.loadNext)
   const remove = useProductsStore((s) => s.remove)
   const importFromDummyJson = useProductsStore((s) => s.importFromDummyJson)
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
 
   const [addOpen, setAddOpen] = useState(false)
   const [detailSku, setDetailSku] = useState<string | null>(null)
@@ -69,23 +71,25 @@ export default function ProductsPage() {
         <h1 className="text-xl font-semibold">
           Products <span className="text-sm text-gray-500">({total})</span>
         </h1>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onImport}
-            disabled={importing}
-            className="rounded border border-black/15 px-3 py-2 text-sm disabled:opacity-50"
-          >
-            {importing ? 'Importing…' : 'Import from DummyJSON'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white"
-          >
-            Add product
-          </button>
-        </div>
+        {isAdmin && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onImport}
+              disabled={importing}
+              className="rounded border border-black/15 px-3 py-2 text-sm disabled:opacity-50"
+            >
+              {importing ? 'Importing…' : 'Import from DummyJSON'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white"
+            >
+              Add product
+            </button>
+          </div>
+        )}
       </div>
 
       {notice && (
@@ -101,7 +105,7 @@ export default function ProductsPage() {
             key={product.sku}
             product={product}
             onOpen={() => setDetailSku(product.sku)}
-            onDelete={() => onDelete(product.sku)}
+            onDelete={isAdmin ? () => onDelete(product.sku) : undefined}
           />
         ))}
       </div>
