@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AddAdjustmentModal } from '@/components/adjustments/AddAdjustmentModal'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Pagination } from '@/components/Pagination'
 import { errorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useAdjustmentsStore } from '@/store/adjustments'
@@ -189,29 +190,17 @@ export default function AdjustmentsPage() {
         </table>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-sm">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-gray-500">
           Page {page} of {totalPages}
           {loading && ' · loading…'}
         </span>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => load(page - 1)}
-            disabled={page <= 1 || loading}
-            className="rounded border border-black/15 px-3 py-1 disabled:opacity-40"
-          >
-            Prev
-          </button>
-          <button
-            type="button"
-            onClick={() => load(page + 1)}
-            disabled={page >= totalPages || loading}
-            className="rounded border border-black/15 px-3 py-1 disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onChange={load}
+          disabled={loading}
+        />
       </div>
 
       <AddAdjustmentModal open={addOpen} onClose={() => setAddOpen(false)} />
