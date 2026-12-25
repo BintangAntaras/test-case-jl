@@ -34,6 +34,7 @@ cd backend
 npm install
 cp .env.example .env             # edit DATABASE_URL to match your Postgres
 npm run migrate                  # creates the tables
+npm run seed:admin               # creates the admin from ADMIN_EMAIL/ADMIN_PASSWORD in .env
 npm run dev                      # or: npm start
 ```
 
@@ -77,6 +78,9 @@ curl -X POST http://localhost:3001/products/import
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/jubelio` | PostgreSQL connection string    |
 | `DUMMYJSON_URL`| `https://dummyjson.com`                               | Import source base URL          |
 | `CORS_ORIGIN`  | `http://localhost:3000`                               | Allowed browser origin; `*` all |
+| `JWT_SECRET`   | `dev-secret-change-me`                                | Secret for signing JWTs         |
+| `ADMIN_EMAIL`  | —                                                     | Admin email for `seed:admin`    |
+| `ADMIN_PASSWORD`| —                                                    | Admin password for `seed:admin` |
 
 ### Frontend (`frontend/.env.local`, optional)
 
@@ -95,6 +99,7 @@ curl -X POST http://localhost:3001/products/import
 | `npm run dev`     | Start in watch mode                       |
 | `npm start`       | Start once                                |
 | `npm run migrate` | Apply pending SQL migrations (idempotent) |
+| `npm run seed:admin` | Create/reset the admin account (from env or `-- <email> <password>`) |
 
 **Frontend**
 
@@ -120,7 +125,9 @@ backend/src/
 ├── env.ts             # config (.env loading)
 ├── db.ts              # pg-promise connection + type parsers
 ├── migrate.ts         # migration runner (tracked in schema_migrations)
-├── errors.ts          # HttpError + NotFound/Conflict/BadRequest/Unprocessable
+├── errors.ts          # HttpError + NotFound/Conflict/BadRequest/Unauthorized/...
+├── seed-admin.ts      # creates/resets the admin account
+├── auth/              # password hashing (scrypt)
 ├── clients/           # outbound integrations (DummyJSON)
 ├── schemas/           # TypeBox request/response schemas (+ inferred types)
 ├── routes/            # HTTP layer — validation, status codes (no SQL)
@@ -136,11 +143,41 @@ backend/src/
 **`adjustment_transactions`**: `id`, `sku` (FK → `products` `ON DELETE CASCADE`),
 `qty` (`+` in / `-` out). `amount` is **calculated** — `price * qty`.
 
+**`users`**: `id`, `email` (unique), `password_hash` (scrypt), `role`
+(`admin` | `user`).
+
 `stock` and `amount` are **not stored**; they are computed on read. This keeps a
 single source of truth (they can never drift from the adjustments) and avoids
 maintaining a denormalized counter on every write.
 
+### Authentication & roles
+
+JWT Bearer auth with two roles:
+
+- **Guest / `user`** — can **browse products** (list + detail) and `GET /health`. Those
+  reads are public; a logged-in `user` currently sees the same.
+- **`admin`** — everything above **plus** all product writes/import and the entire
+  adjustments feature.
+
+The register page always creates a `user`. The **admin is created with the
+`seed:admin` script** (there is no self-service admin signup). The frontend stores
+the token in `localStorage` and sends it as `Authorization: Bearer <token>`.
+
+> _Planned:_ a logged-in `user` will be able to "simulate buying" a product
+> (deferred).
+
 ### API
+
+Endpoints marked **🔒 admin** require a valid admin Bearer token (`401` if missing,
+`403` if the caller is not an admin).
+
+#### Auth
+
+| Method | Path             | Description                               |
+| ------ | ---------------- | ----------------------------------------- |
+| `POST` | `/auth/register` | Register a `user`; returns `{ token, user }` |
+| `POST` | `/auth/login`    | Log in; returns `{ token, user }`         |
+| `GET`  | `/auth/me`       | Current user (requires a token)           |
 
 #### Products
 
@@ -148,12 +185,12 @@ maintaining a denormalized counter on every write.
 | -------- | -------------------------- | ------------------------------------------- |
 | `GET`    | `/products?page=&limit=`   | Paginated list (default `limit=8`), incl. `stock` |
 | `GET`    | `/products/:sku`           | Detail                                      |
-| `POST`   | `/products`                | Create (`409` on duplicate SKU)             |
-| `PUT`    | `/products/:sku`           | Update (`sku` is immutable)                 |
-| `DELETE` | `/products/:sku`           | Delete (cascades to adjustments)            |
-| `POST`   | `/products/import`         | Import from DummyJSON                        |
+| `POST`   | `/products`                | 🔒 admin — Create (`409` on duplicate SKU)  |
+| `PUT`    | `/products/:sku`           | 🔒 admin — Update (`sku` is immutable)      |
+| `DELETE` | `/products/:sku`           | 🔒 admin — Delete (cascades to adjustments) |
+| `POST`   | `/products/import`         | 🔒 admin — Import from DummyJSON            |
 
-#### Adjustments
+#### Adjustments — 🔒 admin (all)
 
 | Method   | Path                             | Description                                   |
 | -------- | -------------------------------- | --------------------------------------------- |
@@ -164,7 +201,8 @@ maintaining a denormalized counter on every write.
 | `DELETE` | `/adjustments/:id`               | Delete                                        |
 
 Errors are returned as `{ "error": "<message>" }` with an appropriate status
-(`400` validation, `404` not found, `409` conflict, `422` stock rule violated).
+(`400` validation, `401` unauthorized, `403` forbidden, `404` not found,
+`409` conflict, `422` stock rule violated).
 
 ### Stock rules & concurrency
 
@@ -218,17 +256,20 @@ fetched from the backend via a small typed client (`lib/api.ts`).
 
 ```
 frontend/
-├── lib/           api.ts (typed client + error handling), types.ts
-├── store/         products.ts, adjustments.ts   (Zustand)
-├── components/    Nav, Modal, products/*, adjustments/*
-└── app/           layout (nav), / → /products, products/, adjustments/
+├── lib/           api.ts (typed client, token handling, errors), types.ts
+├── store/         products.ts, adjustments.ts, auth.ts   (Zustand)
+├── components/    Nav, Modal, AuthForm, products/*, adjustments/*
+└── app/           layout (nav), / → /products, login/, register/, products/, adjustments/
 ```
 
 - **Products** (`/products`) — card grid with images, **infinite scroll** (8 per
-  page, via `IntersectionObserver`), detail in a **modal**, add and delete, and an
-  **Import from DummyJSON** button.
-- **Adjustments** (`/adjustments`) — table with **pagination** (10 per page), add
-  (SKU + qty), inline **edit**, delete, and **API errors shown** inline.
+  page, via `IntersectionObserver`), detail in a **modal**. Add, delete, and
+  **Import from DummyJSON** are shown to admins only.
+- **Adjustments** (`/adjustments`) — **admin only** (non-admins are redirected).
+  Table with **pagination** (10 per page), add (SKU + qty), inline **edit**,
+  delete, and **API errors shown** inline.
+- **Login / Register** (`/login`, `/register`) — the nav reflects auth state
+  (email + role badge, logout) and hides admin-only links/actions.
 
 Product images use a plain `<img>` tag because image URLs are arbitrary user input
 (so there is no fixed set of hosts to allowlist for `next/image`).
