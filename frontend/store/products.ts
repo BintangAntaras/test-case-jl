@@ -16,6 +16,7 @@ interface ProductsState {
   create: (input: CreateProductInput) => Promise<void>
   remove: (sku: string) => Promise<void>
   importFromDummyJson: () => Promise<ImportResult>
+  patchStock: (sku: string, stock: number) => void
 }
 
 export const useProductsStore = create<ProductsState>((set, get) => ({
@@ -70,4 +71,10 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
     await get().reload()
     return result
   },
+
+  // Update the cached stock for one product (e.g. after a purchase).
+  patchStock: (sku, stock) =>
+    set((s) => ({
+      items: s.items.map((p) => (p.sku === sku ? { ...p, stock } : p)),
+    })),
 }))

@@ -1,9 +1,12 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Modal } from '@/components/Modal'
 import { api, errorMessage } from '@/lib/api'
 import type { Product } from '@/lib/types'
+import { useAuthStore } from '@/store/auth'
+import { useProductsStore } from '@/store/products'
 
 interface ProductDetailModalProps {
   sku: string | null
@@ -57,6 +60,77 @@ function DetailContent({ sku }: { sku: string }) {
       {product.description && (
         <p className="text-sm text-gray-600">{product.description}</p>
       )}
+
+      <BuySection product={product} onBought={setProduct} />
+    </div>
+  )
+}
+
+function BuySection({
+  product,
+  onBought,
+}: {
+  product: Product
+  onBought: (p: Product) => void
+}) {
+  const user = useAuthStore((s) => s.user)
+  const patchStock = useProductsStore((s) => s.patchStock)
+  const [qty, setQty] = useState('1')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!user) {
+    return (
+      <p className="border-t border-black/10 pt-3 text-sm text-gray-500">
+        <Link href="/login" className="text-blue-600">
+          Log in
+        </Link>{' '}
+        to buy this product.
+      </p>
+    )
+  }
+
+  async function onBuy() {
+    setError(null)
+    setMessage(null)
+    setBusy(true)
+    try {
+      const updated = await api.products.buy(product.sku, Number(qty))
+      onBought(updated)
+      patchStock(updated.sku, updated.stock)
+      setMessage(`Bought ${qty}. Stock is now ${updated.stock}.`)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-black/10 pt-3">
+      <div className="flex items-end gap-2">
+        <label className="flex flex-col gap-1 text-sm">
+          Quantity
+          <input
+            type="number"
+            min="1"
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+            className="w-24 rounded border border-black/15 bg-transparent px-2 py-1"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={onBuy}
+          disabled={busy || product.stock <= 0}
+          className="rounded bg-green-600 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {product.stock <= 0 ? 'Out of stock' : busy ? 'Buying…' : 'Buy'}
+        </button>
+      </div>
+      {message && <p className="text-sm text-green-700">{message}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   )
 }

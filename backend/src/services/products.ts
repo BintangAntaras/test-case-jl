@@ -1,5 +1,6 @@
 import { fetchAllProducts } from '../clients/dummyjson.ts'
-import { Conflict, NotFound } from '../errors.ts'
+import { Conflict, NotFound, Unprocessable } from '../errors.ts'
+import * as adjustmentsRepo from '../repositories/adjustments.ts'
 import * as repo from '../repositories/products.ts'
 import type {
   CreateProduct,
@@ -34,6 +35,22 @@ export async function update(sku: string, data: UpdateProduct) {
 export async function remove(sku: string) {
   const deleted = await repo.remove(sku)
   if (!deleted) throw NotFound(`Product '${sku}' not found`)
+}
+
+// A purchase is recorded as a stock-out adjustment (qty = -qty). This reuses the
+// FOR UPDATE stock check, so you can never buy more than is in stock, even under
+// concurrent purchases. Returns the product with its updated stock.
+export async function buy(sku: string, qty: number) {
+  const result = await adjustmentsRepo.create(sku, -qty)
+  if (!result.ok) {
+    if (result.reason === 'product_not_found') {
+      throw NotFound(`Product '${sku}' not found`)
+    }
+    throw Unprocessable(
+      `Not enough stock to buy ${qty} of '${sku}' (available ${result.current})`
+    )
+  }
+  return detail(sku)
 }
 
 export async function importFromDummyJson() {

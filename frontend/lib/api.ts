@@ -104,6 +104,11 @@ export const api = {
     remove: (s: string) =>
       request<void>(`/products/${sku(s)}`, { method: 'DELETE' }),
     import: () => request<ImportResult>('/products/import', { method: 'POST' }),
+    buy: (s: string, qty: number) =>
+      request<Product>(`/products/${sku(s)}/buy`, {
+        method: 'POST',
+        body: JSON.stringify({ qty }),
+      }),
   },
 
   adjustments: {

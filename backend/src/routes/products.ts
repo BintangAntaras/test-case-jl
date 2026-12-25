@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import {
+  BuySchema,
   CreateProductSchema,
   ImportResultSchema,
   ListQuerySchema,
@@ -42,6 +43,20 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => service.detail(request.params.sku)
+  )
+
+  // Simulate buying: any logged-in user. Records a stock-out adjustment.
+  app.post(
+    '/products/:sku/buy',
+    {
+      preHandler: [app.requireAuth],
+      schema: {
+        params: SkuParamsSchema,
+        body: BuySchema,
+        response: { 200: ProductSchema },
+      },
+    },
+    async (request) => service.buy(request.params.sku, request.body.qty)
   )
 
   app.post(

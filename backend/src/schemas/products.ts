@@ -53,3 +53,7 @@ export const ImportResultSchema = Type.Object({
   imported: Type.Integer(),
   skipped: Type.Integer(),
 })
+
+export const BuySchema = Type.Object({
+  qty: Type.Integer({ minimum: 1 }),
+})
