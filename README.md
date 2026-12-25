@@ -267,8 +267,8 @@ frontend/
 - **Products** (`/products`) — card grid with images, **infinite scroll** (8 per
   page, via `IntersectionObserver` + **keyset cursor**), **category filter** (default "All Categories"),
   detail in a **modal**. The detail modal lets a logged-in user **buy** (choose a
-  quantity; stock updates live). Add, delete, and **Import from DummyJSON** are
-  shown to admins only.
+  quantity; stock updates live). Add, **edit**, delete, and **Import from
+  DummyJSON** are shown to admins only (editing keeps the SKU immutable).
 - **Adjustments** (`/adjustments`) — **admin only** (non-admins are redirected).
   Table with **pagination** (10 per page), add (SKU + qty), inline **edit**,
   delete, and **API errors shown** inline.
