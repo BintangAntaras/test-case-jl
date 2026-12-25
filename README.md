@@ -183,7 +183,7 @@ Endpoints marked **🔒 admin** require a valid admin Bearer token (`401` if mis
 
 | Method   | Path                       | Description                                 |
 | -------- | -------------------------- | ------------------------------------------- |
-| `GET`    | `/products?page=&limit=&category=` | Paginated list (default `limit=8`), optional `category` filter, incl. `stock` |
+| `GET`    | `/products?limit=&cursor=&category=` | Keyset-paginated list (default `limit=8`), optional `category` filter, incl. `stock`; returns `nextCursor` |
 | `GET`    | `/products/categories`     | Distinct category names (for the filter)    |
 | `GET`    | `/products/:sku`           | Detail                                      |
 | `POST`   | `/products/:sku/buy`       | 🔑 any logged-in user — buy `{ qty }` (stock-out) |
@@ -265,7 +265,7 @@ frontend/
 ```
 
 - **Products** (`/products`) — card grid with images, **infinite scroll** (8 per
-  page, via `IntersectionObserver`), **category filter** (default "All Categories"),
+  page, via `IntersectionObserver` + **keyset cursor**), **category filter** (default "All Categories"),
   detail in a **modal**. The detail modal lets a logged-in user **buy** (choose a
   quantity; stock updates live). Add, delete, and **Import from DummyJSON** are
   shown to admins only.
@@ -284,8 +284,12 @@ Product images use a plain `<img>` tag because image URLs are arbitrary user inp
 
 - **Computed `stock` / `amount`** — benchmarked at 10k products / 1M adjustments:
   detail and keyset-paginated reads stay sub-millisecond. Kept computed for
-  correctness (single source of truth). The one weak spot is deep OFFSET
-  pagination, for which keyset pagination is the planned improvement.
+  correctness (single source of truth).
+- **Keyset pagination for the product list** (`WHERE sku > $cursor ORDER BY sku
+  LIMIT n`) — O(1) per page at any depth (vs OFFSET's O(offset)) and immune to the
+  row-shift that OFFSET suffers when items are added/removed mid-scroll — a natural
+  fit for infinite scroll. Adjustments keep page-based OFFSET (they use numbered
+  pagination, not infinite scroll).
 - **Clear errors from one place** — TypeBox validates every request; a global
   Fastify error handler returns `{ error }` with the right status. The frontend
   client parses that and the UI renders it.
