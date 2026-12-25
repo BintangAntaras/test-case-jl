@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Modal } from '@/components/Modal'
-import { api } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import type { Product } from '@/lib/types'
-import { errorMessage } from '@/store/products'
 
 interface ProductDetailModalProps {
   sku: string | null

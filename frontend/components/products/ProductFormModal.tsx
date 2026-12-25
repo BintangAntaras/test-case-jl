@@ -2,7 +2,8 @@
 
 import { type ChangeEvent, type FormEvent, useState } from 'react'
 import { Modal } from '@/components/Modal'
-import { errorMessage, useProductsStore } from '@/store/products'
+import { errorMessage } from '@/lib/api'
+import { useProductsStore } from '@/store/products'
 
 const empty = { sku: '', title: '', image: '', price: '', description: '' }
 

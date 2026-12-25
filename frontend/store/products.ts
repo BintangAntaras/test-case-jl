@@ -1,14 +1,8 @@
 import { create } from 'zustand'
-import { ApiError, api } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import type { CreateProductInput, ImportResult, Product } from '@/lib/types'
 
 const PAGE_SIZE = 8
-
-export function errorMessage(e: unknown): string {
-  if (e instanceof ApiError) return e.message
-  if (e instanceof Error) return e.message
-  return 'Something went wrong'
-}
 
 interface ProductsState {
   items: Product[]

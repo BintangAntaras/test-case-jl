@@ -20,10 +20,22 @@ export class ApiError extends Error {
   }
 }
 
+/** Extracts a user-facing message from an error thrown by the API client. */
+export function errorMessage(e: unknown): string {
+  if (e instanceof Error) return e.message
+  return 'Something went wrong'
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  // Only send a JSON content-type when there is a body — otherwise Fastify
+  // rejects the empty body of a GET/DELETE with a 400.
+  const headers: Record<string, string> = options?.body
+    ? { 'content-type': 'application/json' }
+    : {}
+
   const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'content-type': 'application/json' },
     ...options,
+    headers: { ...headers, ...options?.headers },
   })
 
   if (!res.ok) {

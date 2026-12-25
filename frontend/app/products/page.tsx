@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ProductCard } from '@/components/products/ProductCard'
 import { ProductDetailModal } from '@/components/products/ProductDetailModal'
 import { ProductFormModal } from '@/components/products/ProductFormModal'
-import { errorMessage, useProductsStore } from '@/store/products'
+import { errorMessage } from '@/lib/api'
+import { useProductsStore } from '@/store/products'
 
 export default function ProductsPage() {
   const items = useProductsStore((s) => s.items)
