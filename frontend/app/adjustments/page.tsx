@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AddAdjustmentModal } from '@/components/adjustments/AddAdjustmentModal'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { errorMessage } from '@/lib/api'
 import { useAdjustmentsStore } from '@/store/adjustments'
 import { useAuthStore } from '@/store/auth'
@@ -25,6 +26,8 @@ export default function AdjustmentsPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editQty, setEditQty] = useState('')
+  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   // Admin-only page: redirect non-admins once auth has been resolved.
   useEffect(() => {
@@ -58,13 +61,17 @@ export default function AdjustmentsPage() {
     }
   }
 
-  async function onDelete(id: number) {
-    if (!window.confirm(`Delete adjustment ${id}?`)) return
+  async function confirmDelete() {
+    if (deleteId === null) return
     setActionError(null)
+    setDeleting(true)
     try {
-      await remove(id)
+      await remove(deleteId)
+      setDeleteId(null)
     } catch (e) {
       setActionError(errorMessage(e))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -153,7 +160,7 @@ export default function AdjustmentsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDelete(a.id)}
+                          onClick={() => setDeleteId(a.id)}
                           className="rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                         >
                           Delete
@@ -201,6 +208,16 @@ export default function AdjustmentsPage() {
       </div>
 
       <AddAdjustmentModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <ConfirmDialog
+        open={deleteId !== null}
+        title="Delete adjustment"
+        message={`Delete adjustment #${deleteId}? The product's stock will be recalculated. This cannot be undone.`}
+        confirmLabel="Delete"
+        danger
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   )
 }
