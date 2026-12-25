@@ -6,10 +6,16 @@ import type { Product } from '@/lib/types'
 interface ProductCardProps {
   product: Product
   onOpen: () => void
+  onEdit?: () => void
   onDelete?: () => void
 }
 
-export function ProductCard({ product, onOpen, onDelete }: ProductCardProps) {
+export function ProductCard({
+  product,
+  onOpen,
+  onEdit,
+  onDelete,
+}: ProductCardProps) {
   const inStock = product.stock > 0
 
   return (
@@ -59,14 +65,27 @@ export function ProductCard({ product, onOpen, onDelete }: ProductCardProps) {
           </span>
         </div>
 
-        {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="mt-2 rounded-lg border border-red-200 px-2 py-1 text-xs text-red-600 transition hover:bg-red-50"
-          >
-            Delete
-          </button>
+        {(onEdit || onDelete) && (
+          <div className="mt-2 flex gap-2">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                className="flex-1 rounded-lg border border-black/15 px-2 py-1 text-xs transition hover:bg-black/5"
+              >
+                Edit
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="flex-1 rounded-lg border border-red-200 px-2 py-1 text-xs text-red-600 transition hover:bg-red-50"
+              >
+                Delete
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

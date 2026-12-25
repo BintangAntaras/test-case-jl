@@ -7,6 +7,7 @@ import { ProductDetailModal } from '@/components/products/ProductDetailModal'
 import { ProductFormModal } from '@/components/products/ProductFormModal'
 import { errorMessage } from '@/lib/api'
 import { formatCategory } from '@/lib/format'
+import type { Product } from '@/lib/types'
 import { useAuthStore } from '@/store/auth'
 import { useProductsStore } from '@/store/products'
 
@@ -25,7 +26,8 @@ export default function ProductsPage() {
   const hasMore = useProductsStore((s) => s.hasMore)
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
 
-  const [addOpen, setAddOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editProduct, setEditProduct] = useState<Product | null>(null)
   const [detailSku, setDetailSku] = useState<string | null>(null)
   const [deleteSku, setDeleteSku] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -128,7 +130,10 @@ export default function ProductsPage() {
             </button>
             <button
               type="button"
-              onClick={() => setAddOpen(true)}
+              onClick={() => {
+                setEditProduct(null)
+                setFormOpen(true)
+              }}
               className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
             >
               Add product
@@ -150,6 +155,14 @@ export default function ProductsPage() {
             key={product.sku}
             product={product}
             onOpen={() => setDetailSku(product.sku)}
+            onEdit={
+              isAdmin
+                ? () => {
+                    setEditProduct(product)
+                    setFormOpen(true)
+                  }
+                : undefined
+            }
             onDelete={isAdmin ? () => setDeleteSku(product.sku) : undefined}
           />
         ))}
@@ -164,7 +177,11 @@ export default function ProductsPage() {
 
       <div ref={sentinelRef} className="h-1" />
 
-      <ProductFormModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <ProductFormModal
+        open={formOpen}
+        product={editProduct}
+        onClose={() => setFormOpen(false)}
+      />
       <ProductDetailModal sku={detailSku} onClose={() => setDetailSku(null)} />
       <ConfirmDialog
         open={deleteSku !== null}

@@ -1,6 +1,11 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '@/lib/api'
-import type { CreateProductInput, ImportResult, Product } from '@/lib/types'
+import type {
+  CreateProductInput,
+  ImportResult,
+  Product,
+  UpdateProductInput,
+} from '@/lib/types'
 
 const PAGE_SIZE = 8
 
@@ -18,6 +23,7 @@ interface ProductsState {
   loadCategories: () => Promise<void>
   setCategory: (category: string | null) => Promise<void>
   create: (input: CreateProductInput) => Promise<void>
+  update: (sku: string, input: UpdateProductInput) => Promise<void>
   remove: (sku: string) => Promise<void>
   importFromDummyJson: () => Promise<ImportResult>
   patchStock: (sku: string, stock: number) => void
@@ -78,6 +84,14 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
   create: async (input) => {
     await api.products.create(input)
     await get().reload()
+  },
+
+  // sku is immutable, so the row keeps its position; replace it in place.
+  update: async (sku, input) => {
+    const updated = await api.products.update(sku, input)
+    set((s) => ({
+      items: s.items.map((p) => (p.sku === sku ? updated : p)),
+    }))
   },
 
   remove: async (sku) => {
