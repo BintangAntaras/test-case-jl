@@ -97,6 +97,9 @@ function BuySection({
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Admins manage products; buying is a customer (user) action only.
+  if (user?.role === 'admin') return null
+
   if (!user) {
     return (
       <p className="border-t border-black/10 pt-3 text-sm text-gray-500">

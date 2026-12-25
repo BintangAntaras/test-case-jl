@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { ProductCard } from '@/components/products/ProductCard'
 import { ProductDetailModal } from '@/components/products/ProductDetailModal'
 import { ProductFormModal } from '@/components/products/ProductFormModal'
@@ -26,9 +27,13 @@ export default function ProductsPage() {
 
   const [addOpen, setAddOpen] = useState(false)
   const [detailSku, setDetailSku] = useState<string | null>(null)
+  const [deleteSku, setDeleteSku] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [importing, setImporting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
+
+  const deleteTarget = items.find((p) => p.sku === deleteSku)
 
   // Initial page load + category options.
   useEffect(() => {
@@ -76,12 +81,17 @@ export default function ProductsPage() {
     }
   }
 
-  async function onDelete(sku: string) {
-    if (!window.confirm(`Delete product ${sku}?`)) return
+  async function confirmDelete() {
+    if (!deleteSku) return
+    setDeleting(true)
+    setNotice(null)
     try {
-      await remove(sku)
+      await remove(deleteSku)
+      setDeleteSku(null)
     } catch (e) {
       setNotice(errorMessage(e))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -140,7 +150,7 @@ export default function ProductsPage() {
             key={product.sku}
             product={product}
             onOpen={() => setDetailSku(product.sku)}
-            onDelete={isAdmin ? () => onDelete(product.sku) : undefined}
+            onDelete={isAdmin ? () => setDeleteSku(product.sku) : undefined}
           />
         ))}
       </div>
@@ -156,6 +166,20 @@ export default function ProductsPage() {
 
       <ProductFormModal open={addOpen} onClose={() => setAddOpen(false)} />
       <ProductDetailModal sku={detailSku} onClose={() => setDetailSku(null)} />
+      <ConfirmDialog
+        open={deleteSku !== null}
+        title="Delete product"
+        message={
+          deleteTarget
+            ? `Delete "${deleteTarget.title}" (${deleteTarget.sku})? Its stock adjustments will be removed too. This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        danger
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteSku(null)}
+      />
     </div>
   )
 }
