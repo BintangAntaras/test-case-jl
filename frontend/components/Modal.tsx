@@ -7,9 +7,16 @@ interface ModalProps {
   onClose: () => void
   title: string
   children: ReactNode
+  maxWidthClass?: string
 }
 
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  maxWidthClass = 'max-w-lg',
+}: ModalProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -28,7 +35,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
       role="presentation"
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-background p-6 shadow-xl"
+        className={`max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-lg bg-background p-6 shadow-xl`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

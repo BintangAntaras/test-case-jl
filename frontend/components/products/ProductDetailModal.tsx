@@ -15,7 +15,12 @@ interface ProductDetailModalProps {
 
 export function ProductDetailModal({ sku, onClose }: ProductDetailModalProps) {
   return (
-    <Modal open={sku !== null} onClose={onClose} title="Product detail">
+    <Modal
+      open={sku !== null}
+      onClose={onClose}
+      title="Product detail"
+      maxWidthClass="max-w-2xl"
+    >
       {/* Keyed by sku so each product gets a fresh fetch/state. */}
       {sku !== null && <DetailContent key={sku} sku={sku} />}
     </Modal>
@@ -41,29 +46,38 @@ function DetailContent({ sku }: { sku: string }) {
   if (!product) return <p className="text-sm text-gray-500">Loading…</p>
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={product.image}
-        alt={product.title}
-        className="aspect-square w-full rounded bg-gray-100 object-cover"
-      />
-      <h3 className="text-lg font-semibold">{product.title}</h3>
-      <dl className="grid grid-cols-2 gap-y-1 text-sm">
-        <dt className="text-gray-500">SKU</dt>
-        <dd>{product.sku}</dd>
-        <dt className="text-gray-500">Price</dt>
-        <dd>${product.price.toFixed(2)}</dd>
-        <dt className="text-gray-500">Category</dt>
-        <dd>{product.category ?? '—'}</dd>
-        <dt className="text-gray-500">Stock</dt>
-        <dd>{product.stock}</dd>
-      </dl>
-      {product.description && (
-        <p className="text-sm text-gray-600">{product.description}</p>
-      )}
+    <div className="flex flex-col gap-5 sm:flex-row">
+      {/* Left: image */}
+      <div className="sm:w-1/2 sm:shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={product.image}
+          alt={product.title}
+          className="aspect-square w-full rounded bg-gray-100 object-cover"
+        />
+      </div>
 
-      <BuySection product={product} onBought={setProduct} />
+      {/* Right: details + buy */}
+      <div className="flex flex-1 flex-col gap-3">
+        <h3 className="text-lg font-semibold">{product.title}</h3>
+        <dl className="grid grid-cols-2 gap-y-1 text-sm">
+          <dt className="text-gray-500">SKU</dt>
+          <dd>{product.sku}</dd>
+          <dt className="text-gray-500">Price</dt>
+          <dd>${product.price.toFixed(2)}</dd>
+          <dt className="text-gray-500">Category</dt>
+          <dd>{product.category ?? '—'}</dd>
+          <dt className="text-gray-500">Stock</dt>
+          <dd>{product.stock}</dd>
+        </dl>
+        {product.description && (
+          <p className="text-sm text-gray-600">{product.description}</p>
+        )}
+
+        <div className="mt-auto">
+          <BuySection product={product} onBought={setProduct} />
+        </div>
+      </div>
     </div>
   )
 }
