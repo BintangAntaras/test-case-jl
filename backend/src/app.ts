@@ -17,7 +17,12 @@ export function buildApp() {
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const statusCode = error.statusCode ?? 500
-    if (statusCode >= 500) request.log.error(error)
+    if (statusCode >= 500) {
+      // Log the real error but never expose internal details to the client.
+      request.log.error(error)
+      reply.status(statusCode).send({ error: 'Internal Server Error' })
+      return
+    }
     reply.status(statusCode).send({ error: error.message })
   })
 
