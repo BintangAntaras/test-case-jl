@@ -37,13 +37,13 @@ npm run dev                      # watch mode
 npm start
 ```
 
-The API listens on `http://localhost:3000` (configurable via `PORT`).
+The API listens on `http://localhost:3001` (configurable via `PORT`).
 Health check: `GET /health` → `{ "status": "ok" }`.
 
 To load the catalog, call the import once the server is up:
 
 ```bash
-curl -X POST http://localhost:3000/products/import
+curl -X POST http://localhost:3001/products/import
 # -> { "total": 194, "imported": 194, "skipped": 0 }
 ```
 
@@ -51,9 +51,10 @@ curl -X POST http://localhost:3000/products/import
 
 | Variable       | Default                                               | Description                 |
 | -------------- | ----------------------------------------------------- | --------------------------- |
-| `PORT`         | `3000`                                                | HTTP port                   |
+| `PORT`         | `3001`                                                | HTTP port                   |
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/jubelio` | PostgreSQL connection string |
 | `DUMMYJSON_URL`| `https://dummyjson.com`                               | Import source base URL      |
+| `CORS_ORIGIN`  | `http://localhost:3000`                               | Allowed browser origin (the frontend); `*` allows all |
 
 ## Scripts
 

@@ -1,5 +1,7 @@
+import cors from '@fastify/cors'
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 import Fastify, { type FastifyError } from 'fastify'
+import { config } from './env.ts'
 import { adjustmentRoutes } from './routes/adjustments.ts'
 import { productRoutes } from './routes/products.ts'
 import { rootRoutes } from './routes/root.ts'
@@ -12,6 +14,8 @@ export function buildApp() {
     if (statusCode >= 500) request.log.error(error)
     reply.status(statusCode).send({ error: error.message })
   })
+
+  app.register(cors, { origin: config.corsOrigin })
 
   app.register(rootRoutes)
   app.register(productRoutes)

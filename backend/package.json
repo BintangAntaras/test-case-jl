@@ -9,6 +9,7 @@
     "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
     "@fastify/type-provider-typebox": "^6.3.1",
     "fastify": "^5.12.10",
     "pg-promise": "^12.9.0",
