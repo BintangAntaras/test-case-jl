@@ -9,10 +9,20 @@ const selectAdjustment = `
   SELECT a.id::int AS id,
          a.sku,
          a.qty,
-         (p.price * a.qty)::float8 AS amount
+         (p.price * a.qty)::float8 AS amount,
+         creator.email AS "createdBy",
+         a.updated_at::text AS "updatedAt"
   FROM adjustment_transactions a
   JOIN products p ON p.sku = a.sku
+  LEFT JOIN users creator ON creator.id = a.created_by
 `
+
+function findByIdTx(t: Tx, id: number) {
+  return t.oneOrNone<Adjustment>(
+    `${selectAdjustment} WHERE a.id = $(id) AND a.deleted_at IS NULL`,
+    { id }
+  )
+}
 
 export type WriteResult =
   | { ok: true; adjustment: Adjustment }
@@ -82,8 +92,8 @@ export async function create(
   actorId: number
 ): Promise<WriteResult> {
   return db.tx(async (t) => {
-    const product = await t.oneOrNone<{ price: number }>(
-      `SELECT price::float8 AS price FROM products
+    const product = await t.oneOrNone<{ sku: string }>(
+      `SELECT sku FROM products
        WHERE sku = $(sku) AND deleted_at IS NULL FOR UPDATE`,
       { sku }
     )
@@ -100,7 +110,9 @@ export async function create(
        VALUES ($(sku), $(qty), $(actorId), $(actorId)) RETURNING id::int AS id`,
       { sku, qty, actorId }
     )
-    return { ok: true, adjustment: { id, sku, qty, amount: product.price * qty } }
+    const adjustment = await findByIdTx(t, id)
+    if (!adjustment) throw new Error('adjustment missing after insert')
+    return { ok: true, adjustment }
   })
 }
 
@@ -116,10 +128,9 @@ export async function update(
     )
     if (!owner) return { ok: false, reason: 'adjustment_not_found' }
 
-    const product = await t.one<{ price: number }>(
-      'SELECT price::float8 AS price FROM products WHERE sku = $(sku) FOR UPDATE',
-      { sku: owner.sku }
-    )
+    await t.one('SELECT 1 FROM products WHERE sku = $(sku) FOR UPDATE', {
+      sku: owner.sku,
+    })
 
     // Re-read under the product lock: the row may have changed or been deleted
     // by a transaction that committed before we acquired the lock.
@@ -141,10 +152,9 @@ export async function update(
        WHERE id = $(id)`,
       { qty, id, actorId }
     )
-    return {
-      ok: true,
-      adjustment: { id, sku: owner.sku, qty, amount: product.price * qty },
-    }
+    const adjustment = await findByIdTx(t, id)
+    if (!adjustment) throw new Error('adjustment missing after update')
+    return { ok: true, adjustment }
   })
 }
 

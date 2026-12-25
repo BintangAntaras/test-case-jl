@@ -1,10 +1,14 @@
 import { type Static, Type } from 'typebox'
 
+const NullableString = Type.Unsafe<string | null>({ type: ['string', 'null'] })
+
 export const AdjustmentSchema = Type.Object({
   id: Type.Integer(),
   sku: Type.String(),
   qty: Type.Integer(),
   amount: Type.Number(), // calculated: price * qty
+  createdBy: NullableString, // email of the creator (null if unknown)
+  updatedAt: Type.String(),
 })
 export type Adjustment = Static<typeof AdjustmentSchema>
 
