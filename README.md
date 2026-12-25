@@ -101,6 +101,7 @@ curl -X POST http://localhost:3001/products/import
 | `npm run migrate` | Apply pending SQL migrations (idempotent) |
 | `npm run seed:admin` | Create/reset the admin account (from env or `-- <email> <password>`) |
 | `npm test` | Run unit tests (Node's built-in test runner via `tsx`) |
+| `npm run test:integration` | Run DB-backed integration tests (needs a migrated Postgres) |
 
 **Frontend**
 
@@ -261,10 +262,21 @@ idempotent. Add a migration by creating the next numbered file (e.g. `002_*.sql`
 
 ### Tests
 
-`npm test` runs the unit tests with Node's built-in test runner (via `tsx`, no
+`npm test` runs the **unit tests** with Node's built-in test runner (via `tsx`, no
 extra framework). They cover the DB-free logic: password hashing (`scrypt` round
 -trip + rejection), the DummyJSON import client (pagination, de-dup, field mapping,
 error handling — with `fetch` stubbed), and the HTTP error helpers.
+
+`npm run test:integration` runs **integration tests** against a real (migrated)
+Postgres — the stock rules and concurrency that can't be unit-tested:
+
+- create / update / delete all keep stock `>= 0`
+- **concurrent stock-outs never drive stock below 0** (8 parallel `-1` on stock 5 →
+  exactly 5 succeed, final stock 0) — proving the `SELECT … FOR UPDATE` serialization
+- soft-deleting a product soft-deletes its adjustments
+
+They namespace their data with a per-process prefix and clean up afterwards, so they
+don't disturb existing rows. (`*.itest.ts`, excluded from `npm test`.)
 
 ---
 
