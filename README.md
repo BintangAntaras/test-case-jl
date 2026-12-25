@@ -138,7 +138,8 @@ backend/src/
 ### Data model
 
 **`products`**: `sku` (PK, immutable), `title`, `image`, `price` (`NUMERIC(12,2)`),
-`description` (nullable). `stock` is **calculated** — `SUM(qty)` of its adjustments.
+`description` (nullable), `category` (nullable). `stock` is **calculated** —
+`SUM(qty)` of its adjustments.
 
 **`adjustment_transactions`**: `id`, `sku` (FK → `products` `ON DELETE CASCADE`),
 `qty` (`+` in / `-` out). `amount` is **calculated** — `price * qty`.
@@ -182,7 +183,8 @@ Endpoints marked **🔒 admin** require a valid admin Bearer token (`401` if mis
 
 | Method   | Path                       | Description                                 |
 | -------- | -------------------------- | ------------------------------------------- |
-| `GET`    | `/products?page=&limit=`   | Paginated list (default `limit=8`), incl. `stock` |
+| `GET`    | `/products?page=&limit=&category=` | Paginated list (default `limit=8`), optional `category` filter, incl. `stock` |
+| `GET`    | `/products/categories`     | Distinct category names (for the filter)    |
 | `GET`    | `/products/:sku`           | Detail                                      |
 | `POST`   | `/products/:sku/buy`       | 🔑 any logged-in user — buy `{ qty }` (stock-out) |
 | `POST`   | `/products`                | 🔒 admin — Create (`409` on duplicate SKU)  |
@@ -237,7 +239,7 @@ Deleting a product removes its adjustments via `ON DELETE CASCADE`.
 ### Import from DummyJSON
 
 `POST /products/import` pages through DummyJSON with `limit`/`skip`, selecting only
-the fields it needs, and maps `thumbnail → image`. Duplicate SKUs are prevented on
+the fields it needs, and maps `thumbnail → image` and `category`. Duplicate SKUs are prevented on
 two levels: de-duplication by SKU within the batch, and `INSERT ... ON CONFLICT
 (sku) DO NOTHING` at the database. Re-running imports nothing — safe to repeat.
 
@@ -263,9 +265,10 @@ frontend/
 ```
 
 - **Products** (`/products`) — card grid with images, **infinite scroll** (8 per
-  page, via `IntersectionObserver`), detail in a **modal**. The detail modal lets a
-  logged-in user **buy** (choose a quantity; stock updates live). Add, delete, and
-  **Import from DummyJSON** are shown to admins only.
+  page, via `IntersectionObserver`), **category filter** (default "All Categories"),
+  detail in a **modal**. The detail modal lets a logged-in user **buy** (choose a
+  quantity; stock updates live). Add, delete, and **Import from DummyJSON** are
+  shown to admins only.
 - **Adjustments** (`/adjustments`) — **admin only** (non-admins are redirected).
   Table with **pagination** (10 per page), add (SKU + qty), inline **edit**,
   delete, and **API errors shown** inline.
