@@ -21,6 +21,7 @@ export default function ProductsPage() {
   const categories = useProductsStore((s) => s.categories)
   const setCategory = useProductsStore((s) => s.setCategory)
   const loadCategories = useProductsStore((s) => s.loadCategories)
+  const hasMore = useProductsStore((s) => s.hasMore)
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
 
   const [addOpen, setAddOpen] = useState(false)
@@ -48,6 +49,18 @@ export default function ProductsPage() {
     observer.observe(el)
     return () => observer.disconnect()
   }, [loadNext])
+
+  // Top up after each load: if the sentinel is still within the trigger zone
+  // (first page didn't overflow the viewport), keep loading. Without this the
+  // IntersectionObserver never re-fires on screens where content barely exceeds
+  // the viewport, so infinite scroll would stall.
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || loading || !hasMore) return
+    if (el.getBoundingClientRect().top <= window.innerHeight + 200) {
+      loadNext()
+    }
+  }, [items, loading, hasMore, loadNext])
 
   async function onImport() {
     setImporting(true)
