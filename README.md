@@ -100,6 +100,7 @@ curl -X POST http://localhost:3001/products/import
 | `npm start`       | Start once                                |
 | `npm run migrate` | Apply pending SQL migrations (idempotent) |
 | `npm run seed:admin` | Create/reset the admin account (from env or `-- <email> <password>`) |
+| `npm test` | Run unit tests (Node's built-in test runner via `tsx`) |
 
 **Frontend**
 
@@ -257,6 +258,13 @@ two levels: de-duplication by SKU within the batch, and `INSERT ... ON CONFLICT
 `npm run migrate` applies every `*.sql` file in `backend/migrations/` in filename
 order and records applied files in a `schema_migrations` table, so it is
 idempotent. Add a migration by creating the next numbered file (e.g. `002_*.sql`).
+
+### Tests
+
+`npm test` runs the unit tests with Node's built-in test runner (via `tsx`, no
+extra framework). They cover the DB-free logic: password hashing (`scrypt` round
+-trip + rejection), the DummyJSON import client (pagination, de-dup, field mapping,
+error handling — with `fetch` stubbed), and the HTTP error helpers.
 
 ---
 
