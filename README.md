@@ -151,6 +151,15 @@ backend/src/
 single source of truth (they can never drift from the adjustments) and avoids
 maintaining a denormalized counter on every write.
 
+**Audit & soft delete.** Every table carries `created_at`, `updated_at`,
+`deleted_at`, and `created_by` / `updated_by` / `deleted_by` (FK → `users`).
+Deletes are **soft**: `DELETE` sets `deleted_at` / `deleted_by` instead of removing
+the row, and every read filters `deleted_at IS NULL` (including the `SUM(qty)` stock
+calc). Deleting a product soft-deletes its adjustments in the same locked
+transaction. Audit columns are maintained server-side but not exposed in API
+responses. Note: `sku` stays the primary key, so a soft-deleted SKU remains
+reserved (re-adding it returns `409`).
+
 ### Authentication & roles
 
 JWT Bearer auth with two roles:
