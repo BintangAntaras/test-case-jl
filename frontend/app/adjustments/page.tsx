@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { AddAdjustmentModal } from '@/components/adjustments/AddAdjustmentModal'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { errorMessage } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
 import { useAdjustmentsStore } from '@/store/adjustments'
 import { useAuthStore } from '@/store/auth'
 
@@ -106,7 +107,7 @@ export default function AdjustmentsPage() {
               <th className="px-4 py-2.5 font-medium">Qty</th>
               <th className="px-4 py-2.5 font-medium">Amount</th>
               <th className="px-4 py-2.5 font-medium">Created by</th>
-              <th className="px-4 py-2.5 font-medium">Updated at</th>
+              <th className="px-4 py-2.5 font-medium">Created at</th>
               <th className="px-4 py-2.5 text-right font-medium">Actions</th>
             </tr>
           </thead>
@@ -134,7 +135,7 @@ export default function AdjustmentsPage() {
                 <td className="px-4 py-2">${Math.abs(a.amount).toFixed(2)}</td>
                 <td className="px-4 py-2 text-gray-500">{a.createdBy ?? '—'}</td>
                 <td className="px-4 py-2 text-gray-500">
-                  {new Date(a.updatedAt).toLocaleString()}
+                  {formatDateTime(a.createdAt)}
                 </td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-2">

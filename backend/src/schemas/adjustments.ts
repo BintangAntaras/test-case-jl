@@ -8,7 +8,7 @@ export const AdjustmentSchema = Type.Object({
   qty: Type.Integer(),
   amount: Type.Number(), // calculated: price * qty
   createdBy: NullableString, // email of the creator (null if unknown)
-  updatedAt: Type.String(),
+  createdAt: Type.String(),
 })
 export type Adjustment = Static<typeof AdjustmentSchema>
 

@@ -11,7 +11,7 @@ const selectAdjustment = `
          a.qty,
          (p.price * a.qty)::float8 AS amount,
          creator.email AS "createdBy",
-         a.updated_at::text AS "updatedAt"
+         a.created_at::text AS "createdAt"
   FROM adjustment_transactions a
   JOIN products p ON p.sku = a.sku
   LEFT JOIN users creator ON creator.id = a.created_by

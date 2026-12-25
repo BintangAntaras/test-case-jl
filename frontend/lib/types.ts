@@ -44,7 +44,7 @@ export interface Adjustment {
   qty: number
   amount: number
   createdBy: string | null
-  updatedAt: string
+  createdAt: string
 }
 
 export interface Paginated<T> {
