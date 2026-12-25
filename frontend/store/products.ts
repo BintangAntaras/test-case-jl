@@ -1,0 +1,79 @@
+import { create } from 'zustand'
+import { ApiError, api } from '@/lib/api'
+import type { CreateProductInput, ImportResult, Product } from '@/lib/types'
+
+const PAGE_SIZE = 8
+
+export function errorMessage(e: unknown): string {
+  if (e instanceof ApiError) return e.message
+  if (e instanceof Error) return e.message
+  return 'Something went wrong'
+}
+
+interface ProductsState {
+  items: Product[]
+  page: number
+  total: number
+  loading: boolean
+  error: string | null
+  hasMore: boolean
+  loadNext: () => Promise<void>
+  reload: () => Promise<void>
+  create: (input: CreateProductInput) => Promise<void>
+  remove: (sku: string) => Promise<void>
+  importFromDummyJson: () => Promise<ImportResult>
+}
+
+export const useProductsStore = create<ProductsState>((set, get) => ({
+  items: [],
+  page: 0,
+  total: 0,
+  loading: false,
+  error: null,
+  hasMore: true,
+
+  loadNext: async () => {
+    const { loading, hasMore, page, items } = get()
+    if (loading || !hasMore) return
+    set({ loading: true, error: null })
+    try {
+      const next = page + 1
+      const res = await api.products.list(next, PAGE_SIZE)
+      const merged = next === 1 ? res.items : [...items, ...res.items]
+      set({
+        items: merged,
+        page: next,
+        total: res.total,
+        hasMore: merged.length < res.total,
+        loading: false,
+      })
+    } catch (e) {
+      set({ error: errorMessage(e), loading: false })
+    }
+  },
+
+  reload: async () => {
+    set({ items: [], page: 0, total: 0, hasMore: true, error: null })
+    await get().loadNext()
+  },
+
+  // These rethrow on failure so the calling form can show the API error.
+  create: async (input) => {
+    await api.products.create(input)
+    await get().reload()
+  },
+
+  remove: async (sku) => {
+    await api.products.remove(sku)
+    set((s) => ({
+      items: s.items.filter((p) => p.sku !== sku),
+      total: Math.max(0, s.total - 1),
+    }))
+  },
+
+  importFromDummyJson: async () => {
+    const result = await api.products.import()
+    await get().reload()
+    return result
+  },
+}))

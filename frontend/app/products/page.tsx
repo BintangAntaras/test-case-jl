@@ -1,0 +1,121 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { ProductCard } from '@/components/products/ProductCard'
+import { ProductDetailModal } from '@/components/products/ProductDetailModal'
+import { ProductFormModal } from '@/components/products/ProductFormModal'
+import { errorMessage, useProductsStore } from '@/store/products'
+
+export default function ProductsPage() {
+  const items = useProductsStore((s) => s.items)
+  const loading = useProductsStore((s) => s.loading)
+  const error = useProductsStore((s) => s.error)
+  const total = useProductsStore((s) => s.total)
+  const loadNext = useProductsStore((s) => s.loadNext)
+  const remove = useProductsStore((s) => s.remove)
+  const importFromDummyJson = useProductsStore((s) => s.importFromDummyJson)
+
+  const [addOpen, setAddOpen] = useState(false)
+  const [detailSku, setDetailSku] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
+
+  // Initial page load.
+  useEffect(() => {
+    loadNext()
+  }, [loadNext])
+
+  // Infinite scroll: load the next page when the sentinel scrolls into view.
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadNext()
+      },
+      { rootMargin: '200px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loadNext])
+
+  async function onImport() {
+    setImporting(true)
+    setNotice(null)
+    try {
+      const r = await importFromDummyJson()
+      setNotice(`Imported ${r.imported}, skipped ${r.skipped}.`)
+    } catch (e) {
+      setNotice(errorMessage(e))
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  async function onDelete(sku: string) {
+    if (!window.confirm(`Delete product ${sku}?`)) return
+    try {
+      await remove(sku)
+    } catch (e) {
+      setNotice(errorMessage(e))
+    }
+  }
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">
+          Products <span className="text-sm text-gray-500">({total})</span>
+        </h1>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onImport}
+            disabled={importing}
+            className="rounded border border-black/15 px-3 py-2 text-sm disabled:opacity-50"
+          >
+            {importing ? 'Importing…' : 'Import from DummyJSON'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white"
+          >
+            Add product
+          </button>
+        </div>
+      </div>
+
+      {notice && (
+        <p className="mb-3 rounded bg-blue-50 px-3 py-2 text-sm text-blue-700">
+          {notice}
+        </p>
+      )}
+      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {items.map((product) => (
+          <ProductCard
+            key={product.sku}
+            product={product}
+            onOpen={() => setDetailSku(product.sku)}
+            onDelete={() => onDelete(product.sku)}
+          />
+        ))}
+      </div>
+
+      {items.length === 0 && !loading && !error && (
+        <p className="py-16 text-center text-gray-500">
+          No products yet. Import from DummyJSON or add one.
+        </p>
+      )}
+      {loading && <p className="py-6 text-center text-gray-500">Loading…</p>}
+
+      <div ref={sentinelRef} className="h-1" />
+
+      <ProductFormModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <ProductDetailModal sku={detailSku} onClose={() => setDetailSku(null)} />
+    </div>
+  )
+}
