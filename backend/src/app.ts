@@ -15,7 +15,10 @@ export function buildApp() {
     reply.status(statusCode).send({ error: error.message })
   })
 
-  app.register(cors, { origin: config.corsOrigin })
+  app.register(cors, {
+    origin: config.corsOrigin,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
+  })
 
   app.register(rootRoutes)
   app.register(productRoutes)
