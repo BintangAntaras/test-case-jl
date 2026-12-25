@@ -30,12 +30,12 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className={`max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-lg bg-background p-6 shadow-xl`}
+        className={`max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-black/10 bg-surface p-6 shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

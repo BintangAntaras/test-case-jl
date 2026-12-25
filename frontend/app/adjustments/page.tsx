@@ -77,7 +77,7 @@ export default function AdjustmentsPage() {
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white"
+          className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
         >
           Add adjustment
         </button>
@@ -90,20 +90,23 @@ export default function AdjustmentsPage() {
       )}
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
 
-      <div className="overflow-x-auto rounded-lg border border-black/10">
+      <div className="overflow-x-auto rounded-xl border border-black/10 bg-surface shadow-sm">
         <table className="w-full text-sm">
-          <thead className="border-b border-black/10 text-left text-gray-500">
+          <thead className="border-b border-black/10 bg-black/[0.02] text-left text-gray-500">
             <tr>
-              <th className="px-4 py-2 font-medium">ID</th>
-              <th className="px-4 py-2 font-medium">SKU</th>
-              <th className="px-4 py-2 font-medium">Qty</th>
-              <th className="px-4 py-2 font-medium">Amount</th>
-              <th className="px-4 py-2 text-right font-medium">Actions</th>
+              <th className="px-4 py-2.5 font-medium">ID</th>
+              <th className="px-4 py-2.5 font-medium">SKU</th>
+              <th className="px-4 py-2.5 font-medium">Qty</th>
+              <th className="px-4 py-2.5 font-medium">Amount</th>
+              <th className="px-4 py-2.5 text-right font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
             {items.map((a) => (
-              <tr key={a.id} className="border-b border-black/5 last:border-0">
+              <tr
+                key={a.id}
+                className="border-b border-black/5 transition last:border-0 hover:bg-black/[0.02]"
+              >
                 <td className="px-4 py-2">{a.id}</td>
                 <td className="px-4 py-2">{a.sku}</td>
                 <td className="px-4 py-2">

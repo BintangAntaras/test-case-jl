@@ -5,6 +5,7 @@ import { ProductCard } from '@/components/products/ProductCard'
 import { ProductDetailModal } from '@/components/products/ProductDetailModal'
 import { ProductFormModal } from '@/components/products/ProductFormModal'
 import { errorMessage } from '@/lib/api'
+import { formatCategory } from '@/lib/format'
 import { useAuthStore } from '@/store/auth'
 import { useProductsStore } from '@/store/products'
 
@@ -81,13 +82,13 @@ export default function ProductsPage() {
           <select
             value={category ?? ''}
             onChange={(e) => setCategory(e.target.value || null)}
-            className="rounded border border-black/15 bg-transparent px-2 py-1.5 text-sm"
+            className="rounded-lg border border-black/15 bg-surface px-2 py-1.5 text-sm"
             aria-label="Filter by category"
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {formatCategory(c)}
               </option>
             ))}
           </select>
@@ -98,14 +99,14 @@ export default function ProductsPage() {
               type="button"
               onClick={onImport}
               disabled={importing}
-              className="rounded border border-black/15 px-3 py-2 text-sm disabled:opacity-50"
+              className="rounded-lg border border-black/15 bg-surface px-3 py-2 text-sm transition hover:bg-black/5 disabled:opacity-50"
             >
               {importing ? 'Importing…' : 'Import from DummyJSON'}
             </button>
             <button
               type="button"
               onClick={() => setAddOpen(true)}
-              className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white"
+              className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
             >
               Add product
             </button>

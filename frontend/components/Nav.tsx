@@ -24,24 +24,24 @@ export function Nav() {
   ].filter((l) => l.show)
 
   return (
-    <header className="border-b border-black/10">
-      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-        <Link href="/products" className="font-semibold">
-          Jubelio Omni
+    <header className="sticky top-0 z-40 border-b border-black/10 bg-surface/80 backdrop-blur">
+      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-5 px-4">
+        <Link href="/products" className="text-base font-bold tracking-tight">
+          Jubelio<span className="text-blue-600">Omni</span>
         </Link>
 
-        <div className="flex gap-4 text-sm">
+        <div className="flex items-center gap-1 text-sm">
           {links.map((link) => {
             const active = pathname.startsWith(link.href)
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={
+                className={`rounded-md px-3 py-1.5 transition ${
                   active
-                    ? 'font-medium text-blue-600'
-                    : 'text-gray-500 hover:text-current'
-                }
+                    ? 'bg-blue-50 font-medium text-blue-700'
+                    : 'text-gray-500 hover:bg-black/5'
+                }`}
               >
                 {link.label}
               </Link>
@@ -52,10 +52,10 @@ export function Nav() {
         <div className="ml-auto flex items-center gap-3 text-sm">
           {user ? (
             <>
-              <span className="text-gray-500">
+              <span className="hidden items-center gap-1.5 text-gray-500 sm:flex">
                 {user.email}
                 {isAdmin && (
-                  <span className="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-700">
+                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
                     admin
                   </span>
                 )}
@@ -63,19 +63,22 @@ export function Nav() {
               <button
                 type="button"
                 onClick={logout}
-                className="rounded border border-black/15 px-3 py-1"
+                className="rounded-lg border border-black/15 px-3 py-1.5 transition hover:bg-black/5"
               >
                 Logout
               </button>
             </>
           ) : (
             <>
-              <Link href="/login" className="text-gray-500 hover:text-current">
+              <Link
+                href="/login"
+                className="rounded-lg px-3 py-1.5 text-gray-500 transition hover:bg-black/5"
+              >
                 Login
               </Link>
               <Link
                 href="/register"
-                className="rounded bg-blue-600 px-3 py-1 font-medium text-white"
+                className="rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white transition hover:bg-blue-700"
               >
                 Register
               </Link>

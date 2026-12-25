@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Modal } from '@/components/Modal'
 import { api, errorMessage } from '@/lib/api'
+import { formatCategory } from '@/lib/format'
 import type { Product } from '@/lib/types'
 import { useAuthStore } from '@/store/auth'
 import { useProductsStore } from '@/store/products'
@@ -66,7 +67,7 @@ function DetailContent({ sku }: { sku: string }) {
           <dt className="text-gray-500">Price</dt>
           <dd>${product.price.toFixed(2)}</dd>
           <dt className="text-gray-500">Category</dt>
-          <dd>{product.category ?? '—'}</dd>
+          <dd>{product.category ? formatCategory(product.category) : '—'}</dd>
           <dt className="text-gray-500">Stock</dt>
           <dd>{product.stock}</dd>
         </dl>
@@ -133,14 +134,14 @@ function BuySection({
             min="1"
             value={qty}
             onChange={(e) => setQty(e.target.value)}
-            className="w-24 rounded border border-black/15 bg-transparent px-2 py-1"
+            className="w-24 rounded-lg border border-black/15 bg-transparent px-2 py-1.5 outline-none focus:border-blue-500"
           />
         </label>
         <button
           type="button"
           onClick={onBuy}
           disabled={busy || product.stock <= 0}
-          className="rounded bg-green-600 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700 disabled:opacity-50"
         >
           {product.stock <= 0 ? 'Out of stock' : busy ? 'Buying…' : 'Buy'}
         </button>
