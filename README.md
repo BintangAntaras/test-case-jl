@@ -195,7 +195,7 @@ Endpoints marked **🔒 admin** require a valid admin Bearer token (`401` if mis
 
 | Method   | Path                       | Description                                 |
 | -------- | -------------------------- | ------------------------------------------- |
-| `GET`    | `/products?limit=&cursor=&category=` | Keyset-paginated list (default `limit=8`), optional `category` filter, incl. `stock`; returns `nextCursor` |
+| `GET`    | `/products?limit=&cursor=&category=&search=` | Keyset-paginated list (default `limit=8`), optional `category` filter and `search` (title/SKU), incl. `stock`; returns `nextCursor` |
 | `GET`    | `/products/categories`     | Distinct category names (for the filter)    |
 | `GET`    | `/products/:sku`           | Detail                                      |
 | `POST`   | `/products/:sku/buy`       | 🔑 any logged-in user — buy `{ qty }` (stock-out) |
@@ -295,7 +295,8 @@ frontend/
 ```
 
 - **Products** (`/products`) — card grid with images, **infinite scroll** (8 per
-  page, via `IntersectionObserver` + **keyset cursor**), **category filter** (default "All Categories"),
+  page, via `IntersectionObserver` + **keyset cursor**), **debounced search**
+  (title/SKU), **category filter** (default "All Categories"),
   detail in a **modal**. The detail modal lets a logged-in user **buy** (choose a
   quantity; stock updates live). Add, **edit**, delete, and **Import from
   DummyJSON** are shown to admins only (editing keeps the SKU immutable).
