@@ -4,7 +4,7 @@ import type { Adjustment } from '../schemas/adjustments.ts'
 
 type Tx = pgPromise.ITask<object>
 
-// amount is calculated (price * qty), never stored.
+// amount is calculated (price * qty), never stored. Excludes soft-deleted rows.
 const selectAdjustment = `
   SELECT a.id::int AS id,
          a.sku,
@@ -37,17 +37,19 @@ export async function list(
   offset: number,
   sku?: string
 ): Promise<{ items: Adjustment[]; total: number }> {
-  const filter = sku ? 'WHERE a.sku = $(sku)' : ''
+  const conditions = ['a.deleted_at IS NULL']
+  if (sku) conditions.push('a.sku = $(sku)')
+  const where = `WHERE ${conditions.join(' AND ')}`
   const params = sku ? { limit, offset, sku } : { limit, offset }
   return db.task(async (t) => {
     const items = await t.any<Adjustment>(
-      `${selectAdjustment} ${filter}
+      `${selectAdjustment} ${where}
        ORDER BY a.id DESC
        LIMIT $(limit) OFFSET $(offset)`,
       params
     )
     const { total } = await t.one<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM adjustment_transactions a ${filter}`,
+      `SELECT COUNT(*)::int AS total FROM adjustment_transactions a ${where}`,
       sku ? { sku } : {}
     )
     return { items, total }
@@ -55,14 +57,18 @@ export async function list(
 }
 
 export async function findById(id: number): Promise<Adjustment | null> {
-  return db.oneOrNone<Adjustment>(`${selectAdjustment} WHERE a.id = $(id)`, { id })
+  return db.oneOrNone<Adjustment>(
+    `${selectAdjustment} WHERE a.id = $(id) AND a.deleted_at IS NULL`,
+    { id }
+  )
 }
 
-// Current stock of a product = sum of its adjustments' qty.
+// Current stock of a product = sum of its non-deleted adjustments' qty.
 function currentStock(t: Tx, sku: string) {
   return t
     .one<{ stock: number }>(
-      'SELECT COALESCE(SUM(qty), 0)::int AS stock FROM adjustment_transactions WHERE sku = $(sku)',
+      `SELECT COALESCE(SUM(qty), 0)::int AS stock
+       FROM adjustment_transactions WHERE sku = $(sku) AND deleted_at IS NULL`,
       { sku }
     )
     .then((r) => r.stock)
@@ -70,10 +76,15 @@ function currentStock(t: Tx, sku: string) {
 
 // Locks the product row FOR UPDATE so concurrent adjustments on the same SKU
 // are serialized: the stock check and the write happen atomically.
-export async function create(sku: string, qty: number): Promise<WriteResult> {
+export async function create(
+  sku: string,
+  qty: number,
+  actorId: number
+): Promise<WriteResult> {
   return db.tx(async (t) => {
     const product = await t.oneOrNone<{ price: number }>(
-      'SELECT price::float8 AS price FROM products WHERE sku = $(sku) FOR UPDATE',
+      `SELECT price::float8 AS price FROM products
+       WHERE sku = $(sku) AND deleted_at IS NULL FOR UPDATE`,
       { sku }
     )
     if (!product) return { ok: false, reason: 'product_not_found' }
@@ -85,18 +96,22 @@ export async function create(sku: string, qty: number): Promise<WriteResult> {
     }
 
     const { id } = await t.one<{ id: number }>(
-      `INSERT INTO adjustment_transactions (sku, qty)
-       VALUES ($(sku), $(qty)) RETURNING id::int AS id`,
-      { sku, qty }
+      `INSERT INTO adjustment_transactions (sku, qty, created_by, updated_by)
+       VALUES ($(sku), $(qty), $(actorId), $(actorId)) RETURNING id::int AS id`,
+      { sku, qty, actorId }
     )
     return { ok: true, adjustment: { id, sku, qty, amount: product.price * qty } }
   })
 }
 
-export async function update(id: number, qty: number): Promise<WriteResult> {
+export async function update(
+  id: number,
+  qty: number,
+  actorId: number
+): Promise<WriteResult> {
   return db.tx(async (t) => {
     const owner = await t.oneOrNone<{ sku: string }>(
-      'SELECT sku FROM adjustment_transactions WHERE id = $(id)',
+      'SELECT sku FROM adjustment_transactions WHERE id = $(id) AND deleted_at IS NULL',
       { id }
     )
     if (!owner) return { ok: false, reason: 'adjustment_not_found' }
@@ -109,7 +124,7 @@ export async function update(id: number, qty: number): Promise<WriteResult> {
     // Re-read under the product lock: the row may have changed or been deleted
     // by a transaction that committed before we acquired the lock.
     const existing = await t.oneOrNone<{ qty: number }>(
-      'SELECT qty FROM adjustment_transactions WHERE id = $(id)',
+      'SELECT qty FROM adjustment_transactions WHERE id = $(id) AND deleted_at IS NULL',
       { id }
     )
     if (!existing) return { ok: false, reason: 'adjustment_not_found' }
@@ -120,10 +135,12 @@ export async function update(id: number, qty: number): Promise<WriteResult> {
       return { ok: false, reason: 'insufficient_stock', current: stock, resulting }
     }
 
-    await t.none('UPDATE adjustment_transactions SET qty = $(qty) WHERE id = $(id)', {
-      qty,
-      id,
-    })
+    await t.none(
+      `UPDATE adjustment_transactions
+       SET qty = $(qty), updated_at = now(), updated_by = $(actorId)
+       WHERE id = $(id)`,
+      { qty, id, actorId }
+    )
     return {
       ok: true,
       adjustment: { id, sku: owner.sku, qty, amount: product.price * qty },
@@ -131,10 +148,12 @@ export async function update(id: number, qty: number): Promise<WriteResult> {
   })
 }
 
-export async function remove(id: number): Promise<DeleteResult> {
+// Soft delete with the same stock check (removing a stock-in must not push the
+// remaining stock below zero).
+export async function remove(id: number, actorId: number): Promise<DeleteResult> {
   return db.tx(async (t) => {
     const owner = await t.oneOrNone<{ sku: string }>(
-      'SELECT sku FROM adjustment_transactions WHERE id = $(id)',
+      'SELECT sku FROM adjustment_transactions WHERE id = $(id) AND deleted_at IS NULL',
       { id }
     )
     if (!owner) return { ok: false, reason: 'adjustment_not_found' }
@@ -144,7 +163,7 @@ export async function remove(id: number): Promise<DeleteResult> {
     })
 
     const existing = await t.oneOrNone<{ qty: number }>(
-      'SELECT qty FROM adjustment_transactions WHERE id = $(id)',
+      'SELECT qty FROM adjustment_transactions WHERE id = $(id) AND deleted_at IS NULL',
       { id }
     )
     if (!existing) return { ok: false, reason: 'adjustment_not_found' }
@@ -155,7 +174,13 @@ export async function remove(id: number): Promise<DeleteResult> {
       return { ok: false, reason: 'insufficient_stock', current: stock, resulting }
     }
 
-    await t.none('DELETE FROM adjustment_transactions WHERE id = $(id)', { id })
+    await t.none(
+      `UPDATE adjustment_transactions
+       SET deleted_at = now(), deleted_by = $(actorId),
+           updated_at = now(), updated_by = $(actorId)
+       WHERE id = $(id)`,
+      { id, actorId }
+    )
     return { ok: true }
   })
 }

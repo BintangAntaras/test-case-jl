@@ -7,12 +7,21 @@ import type {
 } from '../schemas/products.ts'
 
 const importColumns = new pgp.helpers.ColumnSet(
-  ['sku', 'title', 'image', 'price', 'description', 'category'],
+  [
+    'sku',
+    'title',
+    'image',
+    'price',
+    'description',
+    'category',
+    'created_by',
+    'updated_by',
+  ],
   { table: 'products' }
 )
 
 // price -> float8 so it serializes as a JSON number (NUMERIC comes back as text).
-// stock is calculated as the sum of its adjustments' qty.
+// stock is calculated as the sum of its (non-deleted) adjustments' qty.
 const selectProduct = `
   SELECT p.sku,
          p.title,
@@ -22,7 +31,8 @@ const selectProduct = `
          p.category,
          COALESCE(SUM(a.qty), 0)::int AS stock
   FROM products p
-  LEFT JOIN adjustment_transactions a ON a.sku = p.sku
+  LEFT JOIN adjustment_transactions a
+    ON a.sku = p.sku AND a.deleted_at IS NULL
 `
 
 // Keyset pagination: rows ordered by sku, returning items after `cursor`.
@@ -32,7 +42,7 @@ export async function list(
   cursor?: string,
   category?: string
 ): Promise<{ items: Product[]; total: number; nextCursor: string | null }> {
-  const conditions: string[] = []
+  const conditions = ['p.deleted_at IS NULL']
   const params: Record<string, unknown> = { limit }
   if (category) {
     conditions.push('p.category = $(category)')
@@ -42,7 +52,7 @@ export async function list(
     conditions.push('p.sku > $(cursor)')
     params.cursor = cursor
   }
-  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+  const where = `WHERE ${conditions.join(' AND ')}`
 
   return db.task(async (t) => {
     const items = await t.any<Product>(
@@ -55,9 +65,8 @@ export async function list(
     )
     // total reflects the full filtered set (ignores the cursor) for display.
     const { total } = await t.one<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM products p ${
-        category ? 'WHERE p.category = $(category)' : ''
-      }`,
+      `SELECT COUNT(*)::int AS total FROM products p
+       WHERE p.deleted_at IS NULL ${category ? 'AND p.category = $(category)' : ''}`,
       category ? { category } : {}
     )
     const nextCursor =
@@ -69,7 +78,7 @@ export async function list(
 export async function listCategories(): Promise<string[]> {
   const rows = await db.any<{ category: string }>(
     `SELECT DISTINCT category FROM products
-     WHERE category IS NOT NULL
+     WHERE category IS NOT NULL AND deleted_at IS NULL
      ORDER BY category`
   )
   return rows.map((r) => r.category)
@@ -77,31 +86,39 @@ export async function listCategories(): Promise<string[]> {
 
 export async function findBySku(sku: string): Promise<Product | null> {
   return db.oneOrNone<Product>(
-    `${selectProduct} WHERE p.sku = $(sku) GROUP BY p.sku`,
+    `${selectProduct} WHERE p.sku = $(sku) AND p.deleted_at IS NULL GROUP BY p.sku`,
     { sku }
   )
 }
 
 // Returns null when the SKU already exists (ON CONFLICT DO NOTHING).
-export async function create(data: CreateProduct): Promise<Product | null> {
+export async function create(
+  data: CreateProduct,
+  actorId: number
+): Promise<Product | null> {
   const inserted = await db.oneOrNone<{ sku: string }>(
-    `INSERT INTO products (sku, title, image, price, description, category)
-     VALUES ($(sku), $(title), $(image), $(price), $(description), $(category))
+    `INSERT INTO products
+       (sku, title, image, price, description, category, created_by, updated_by)
+     VALUES
+       ($(sku), $(title), $(image), $(price), $(description), $(category),
+        $(actorId), $(actorId))
      ON CONFLICT (sku) DO NOTHING
      RETURNING sku`,
     {
       ...data,
       description: data.description ?? null,
       category: data.category ?? null,
+      actorId,
     }
   )
   return inserted ? findBySku(inserted.sku) : null
 }
 
-// Returns null when the SKU does not exist. sku itself is immutable.
+// Returns null when the SKU does not exist (or is soft-deleted). sku is immutable.
 export async function update(
   sku: string,
-  data: UpdateProduct
+  data: UpdateProduct,
+  actorId: number
 ): Promise<Product | null> {
   const updated = await db.oneOrNone<{ sku: string }>(
     `UPDATE products
@@ -109,14 +126,17 @@ export async function update(
          image = $(image),
          price = $(price),
          description = $(description),
-         category = $(category)
-     WHERE sku = $(sku)
+         category = $(category),
+         updated_at = now(),
+         updated_by = $(actorId)
+     WHERE sku = $(sku) AND deleted_at IS NULL
      RETURNING sku`,
     {
       ...data,
       sku,
       description: data.description ?? null,
       category: data.category ?? null,
+      actorId,
     }
   )
   return updated ? findBySku(updated.sku) : null
@@ -124,19 +144,47 @@ export async function update(
 
 // Inserts many products in one statement, skipping SKUs that already exist.
 // Returns how many rows were actually inserted (new SKUs).
-export async function bulkInsertIgnore(rows: ImportRow[]): Promise<number> {
+export async function bulkInsertIgnore(
+  rows: ImportRow[],
+  actorId: number
+): Promise<number> {
   if (rows.length === 0) return 0
-  const insert = pgp.helpers.insert(rows, importColumns)
+  const withActor = rows.map((r) => ({
+    ...r,
+    created_by: actorId,
+    updated_by: actorId,
+  }))
+  const insert = pgp.helpers.insert(withActor, importColumns)
   const inserted = await db.any<{ sku: string }>(
     `${insert} ON CONFLICT (sku) DO NOTHING RETURNING sku`
   )
   return inserted.length
 }
 
-export async function remove(sku: string): Promise<boolean> {
-  const deleted = await db.oneOrNone<{ sku: string }>(
-    'DELETE FROM products WHERE sku = $(sku) RETURNING sku',
-    { sku }
-  )
-  return deleted !== null
+// Soft delete: mark the product (and its adjustments) deleted in one transaction,
+// locking the product row so it serializes with concurrent adjustments.
+export async function remove(sku: string, actorId: number): Promise<boolean> {
+  return db.tx(async (t) => {
+    const locked = await t.oneOrNone<{ sku: string }>(
+      'SELECT sku FROM products WHERE sku = $(sku) AND deleted_at IS NULL FOR UPDATE',
+      { sku }
+    )
+    if (!locked) return false
+
+    await t.none(
+      `UPDATE adjustment_transactions
+       SET deleted_at = now(), deleted_by = $(actorId),
+           updated_at = now(), updated_by = $(actorId)
+       WHERE sku = $(sku) AND deleted_at IS NULL`,
+      { sku, actorId }
+    )
+    await t.none(
+      `UPDATE products
+       SET deleted_at = now(), deleted_by = $(actorId),
+           updated_at = now(), updated_by = $(actorId)
+       WHERE sku = $(sku)`,
+      { sku, actorId }
+    )
+    return true
+  })
 }

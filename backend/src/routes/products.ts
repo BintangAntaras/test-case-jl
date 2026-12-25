@@ -21,7 +21,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: ImportResultSchema },
       },
     },
-    async () => service.importFromDummyJson()
+    async (request) => service.importFromDummyJson(request.user.sub)
   )
 
   app.get(
@@ -69,7 +69,8 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: ProductSchema },
       },
     },
-    async (request) => service.buy(request.params.sku, request.body.qty)
+    async (request) =>
+      service.buy(request.params.sku, request.body.qty, request.user.sub)
   )
 
   app.post(
@@ -82,7 +83,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) => {
-      const product = await service.create(request.body)
+      const product = await service.create(request.body, request.user.sub)
       return reply.status(201).send(product)
     }
   )
@@ -97,7 +98,8 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: ProductSchema },
       },
     },
-    async (request) => service.update(request.params.sku, request.body)
+    async (request) =>
+      service.update(request.params.sku, request.body, request.user.sub)
   )
 
   app.delete(
@@ -109,7 +111,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) => {
-      await service.remove(request.params.sku)
+      await service.remove(request.params.sku, request.user.sub)
       return reply.status(204).send()
     }
   )

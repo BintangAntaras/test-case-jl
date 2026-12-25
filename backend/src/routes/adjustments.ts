@@ -44,7 +44,7 @@ export const adjustmentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) => {
-      const adjustment = await service.create(request.body)
+      const adjustment = await service.create(request.body, request.user.sub)
       return reply.status(201).send(adjustment)
     }
   )
@@ -58,7 +58,8 @@ export const adjustmentRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: AdjustmentSchema },
       },
     },
-    async (request) => service.update(request.params.id, request.body)
+    async (request) =>
+      service.update(request.params.id, request.body, request.user.sub)
   )
 
   app.delete(
@@ -69,7 +70,7 @@ export const adjustmentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) => {
-      await service.remove(request.params.id)
+      await service.remove(request.params.id, request.user.sub)
       return reply.status(204).send()
     }
   )

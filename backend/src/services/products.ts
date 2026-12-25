@@ -22,28 +22,28 @@ export async function detail(sku: string) {
   return product
 }
 
-export async function create(data: CreateProduct) {
-  const product = await repo.create(data)
+export async function create(data: CreateProduct, actorId: number) {
+  const product = await repo.create(data, actorId)
   if (!product) throw Conflict(`Product '${data.sku}' already exists`)
   return product
 }
 
-export async function update(sku: string, data: UpdateProduct) {
-  const product = await repo.update(sku, data)
+export async function update(sku: string, data: UpdateProduct, actorId: number) {
+  const product = await repo.update(sku, data, actorId)
   if (!product) throw NotFound(`Product '${sku}' not found`)
   return product
 }
 
-export async function remove(sku: string) {
-  const deleted = await repo.remove(sku)
+export async function remove(sku: string, actorId: number) {
+  const deleted = await repo.remove(sku, actorId)
   if (!deleted) throw NotFound(`Product '${sku}' not found`)
 }
 
 // A purchase is recorded as a stock-out adjustment (qty = -qty). This reuses the
 // FOR UPDATE stock check, so you can never buy more than is in stock, even under
 // concurrent purchases. Returns the product with its updated stock.
-export async function buy(sku: string, qty: number) {
-  const result = await adjustmentsRepo.create(sku, -qty)
+export async function buy(sku: string, qty: number, actorId: number) {
+  const result = await adjustmentsRepo.create(sku, -qty, actorId)
   if (!result.ok) {
     if (result.reason === 'product_not_found') {
       throw NotFound(`Product '${sku}' not found`)
@@ -55,8 +55,8 @@ export async function buy(sku: string, qty: number) {
   return detail(sku)
 }
 
-export async function importFromDummyJson() {
+export async function importFromDummyJson(actorId: number) {
   const rows = await fetchAllProducts()
-  const imported = await repo.bulkInsertIgnore(rows)
+  const imported = await repo.bulkInsertIgnore(rows, actorId)
   return { total: rows.length, imported, skipped: rows.length - imported }
 }

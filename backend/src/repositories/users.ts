@@ -11,14 +11,16 @@ export interface UserRow {
 
 export async function findByEmail(email: string): Promise<UserRow | null> {
   return db.oneOrNone<UserRow>(
-    'SELECT id::int AS id, email, password_hash, role FROM users WHERE email = $(email)',
+    `SELECT id::int AS id, email, password_hash, role FROM users
+     WHERE email = $(email) AND deleted_at IS NULL`,
     { email }
   )
 }
 
 export async function findById(id: number): Promise<UserRow | null> {
   return db.oneOrNone<UserRow>(
-    'SELECT id::int AS id, email, password_hash, role FROM users WHERE id = $(id)',
+    `SELECT id::int AS id, email, password_hash, role FROM users
+     WHERE id = $(id) AND deleted_at IS NULL`,
     { id }
   )
 }
@@ -48,7 +50,10 @@ export async function upsertAdmin(
     `INSERT INTO users (email, password_hash, role)
      VALUES ($(email), $(passwordHash), 'admin')
      ON CONFLICT (email)
-     DO UPDATE SET password_hash = EXCLUDED.password_hash, role = 'admin'`,
+     DO UPDATE SET password_hash = EXCLUDED.password_hash,
+                   role = 'admin',
+                   updated_at = now(),
+                   deleted_at = NULL`,
     { email, passwordHash }
   )
 }

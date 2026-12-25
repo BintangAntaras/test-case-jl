@@ -22,9 +22,9 @@ export async function detail(id: number) {
   return adjustment
 }
 
-export async function create({ sku, qty }: CreateAdjustment) {
+export async function create({ sku, qty }: CreateAdjustment, actorId: number) {
   assertQty(qty)
-  const result = await repo.create(sku, qty)
+  const result = await repo.create(sku, qty, actorId)
   if (!result.ok) {
     if (result.reason === 'product_not_found') {
       throw NotFound(`Product '${sku}' not found`)
@@ -36,9 +36,13 @@ export async function create({ sku, qty }: CreateAdjustment) {
   return result.adjustment
 }
 
-export async function update(id: number, { qty }: UpdateAdjustment) {
+export async function update(
+  id: number,
+  { qty }: UpdateAdjustment,
+  actorId: number
+) {
   assertQty(qty)
-  const result = await repo.update(id, qty)
+  const result = await repo.update(id, qty, actorId)
   if (!result.ok) {
     if (result.reason === 'adjustment_not_found') {
       throw NotFound(`Adjustment ${id} not found`)
@@ -50,8 +54,8 @@ export async function update(id: number, { qty }: UpdateAdjustment) {
   return result.adjustment
 }
 
-export async function remove(id: number) {
-  const result = await repo.remove(id)
+export async function remove(id: number, actorId: number) {
+  const result = await repo.remove(id, actorId)
   if (!result.ok) {
     if (result.reason === 'adjustment_not_found') {
       throw NotFound(`Adjustment ${id} not found`)
