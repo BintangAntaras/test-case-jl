@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "migrate": "tsx src/migrate.ts"
+    "migrate": "tsx src/migrate.ts",
+    "seed:admin": "tsx src/seed-admin.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
+    "@fastify/jwt": "^10.2.10",
     "@fastify/type-provider-typebox": "^6.3.1",
     "fastify": "^5.12.10",
     "pg-promise": "^12.9.0",

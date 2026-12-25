@@ -10,6 +10,9 @@ import {
 import * as service from '../services/adjustments.ts'
 
 export const adjustmentRoutes: FastifyPluginAsyncTypebox = async (app) => {
+  // Adjustments are an admin-only management feature.
+  app.addHook('preHandler', app.requireAdmin)
+
   app.get(
     '/adjustments',
     {

@@ -14,6 +14,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(
     '/products/import',
     {
+      preHandler: [app.requireAdmin],
       schema: {
         response: { 200: ImportResultSchema },
       },
@@ -46,6 +47,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(
     '/products',
     {
+      preHandler: [app.requireAdmin],
       schema: {
         body: CreateProductSchema,
         response: { 201: ProductSchema },
@@ -60,6 +62,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.put(
     '/products/:sku',
     {
+      preHandler: [app.requireAdmin],
       schema: {
         params: SkuParamsSchema,
         body: UpdateProductSchema,
@@ -72,6 +75,7 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.delete(
     '/products/:sku',
     {
+      preHandler: [app.requireAdmin],
       schema: {
         params: SkuParamsSchema,
       },

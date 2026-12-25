@@ -10,4 +10,5 @@ export const config = {
   dummyJsonUrl: process.env.DUMMYJSON_URL ?? 'https://dummyjson.com',
   // CORS: default allows the Next.js dev server; set CORS_ORIGIN=* to allow all.
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+  jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-change-me',
 }
