@@ -41,7 +41,9 @@ export function AddAdjustmentModal({ open, onClose }: AddAdjustmentModalProps) {
         )}
 
         <label className="flex flex-col gap-1 text-sm">
-          SKU
+          <span>
+            SKU <span className="text-red-500">*</span>
+          </span>
           <input
             className="rounded border border-black/15 bg-transparent px-3 py-2"
             value={sku}
@@ -50,7 +52,9 @@ export function AddAdjustmentModal({ open, onClose }: AddAdjustmentModalProps) {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Quantity
+          <span>
+            Quantity <span className="text-red-500">*</span>
+          </span>
           <input
             type="number"
             step="1"

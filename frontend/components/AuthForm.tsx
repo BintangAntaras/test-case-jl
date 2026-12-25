@@ -44,7 +44,9 @@ export function AuthForm({ title, submitLabel, onSubmit, alt }: AuthFormProps) {
             </p>
           )}
           <label className="flex flex-col gap-1 text-sm">
-            Email
+            <span>
+              Email <span className="text-red-500">*</span>
+            </span>
             <input
               type="email"
               required
@@ -54,7 +56,9 @@ export function AuthForm({ title, submitLabel, onSubmit, alt }: AuthFormProps) {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Password
+            <span>
+              Password <span className="text-red-500">*</span>
+            </span>
             <input
               type="password"
               required

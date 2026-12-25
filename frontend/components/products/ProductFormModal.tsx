@@ -92,7 +92,9 @@ function FormBody({
       )}
 
       <label className="flex flex-col gap-1 text-sm">
-        SKU
+        <span>
+          SKU <span className="text-red-500">*</span>
+        </span>
         <input
           className={`${inputClass} disabled:opacity-60`}
           value={form.sku}
@@ -103,15 +105,21 @@ function FormBody({
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Title
+        <span>
+          Title <span className="text-red-500">*</span>
+        </span>
         <input className={inputClass} value={form.title} onChange={field('title')} required />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Image URL
+        <span>
+          Image URL <span className="text-red-500">*</span>
+        </span>
         <input className={inputClass} value={form.image} onChange={field('image')} required />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Price
+        <span>
+          Price <span className="text-red-500">*</span>
+        </span>
         <input
           type="number"
           min="0"
@@ -123,11 +131,11 @@ function FormBody({
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Category (optional)
+        Category
         <input className={inputClass} value={form.category} onChange={field('category')} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Description (optional)
+        Description
         <textarea
           className={inputClass}
           rows={3}
