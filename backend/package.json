@@ -8,7 +8,8 @@
     "start": "tsx src/server.ts",
     "migrate": "tsx src/migrate.ts",
     "seed:admin": "tsx src/seed-admin.ts",
-    "test": "node --import tsx --test \"src/**/*.test.ts\""
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test:integration": "node --import tsx --test \"src/**/*.itest.ts\""
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
