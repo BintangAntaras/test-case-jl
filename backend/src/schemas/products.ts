@@ -10,6 +10,7 @@ export const ProductSchema = Type.Object({
   image: Type.String(),
   price: Type.Number(),
   description: NullableString,
+  category: NullableString,
   stock: Type.Integer(),
 })
 export type Product = Static<typeof ProductSchema>
@@ -20,6 +21,7 @@ export const CreateProductSchema = Type.Object({
   image: Type.String({ minLength: 1 }),
   price: Type.Number({ minimum: 0 }),
   description: Type.Optional(NullableString),
+  category: Type.Optional(NullableString),
 })
 export type CreateProduct = Static<typeof CreateProductSchema>
 
@@ -28,6 +30,7 @@ export const UpdateProductSchema = Type.Object({
   image: Type.String({ minLength: 1 }),
   price: Type.Number({ minimum: 0 }),
   description: Type.Optional(NullableString),
+  category: Type.Optional(NullableString),
 })
 export type UpdateProduct = Static<typeof UpdateProductSchema>
 
@@ -38,8 +41,11 @@ export const SkuParamsSchema = Type.Object({
 export const ListQuerySchema = Type.Object({
   page: Type.Integer({ minimum: 1, default: 1 }),
   limit: Type.Integer({ minimum: 1, maximum: 100, default: 8 }),
+  category: Type.Optional(Type.String({ minLength: 1 })),
 })
 export type ListQuery = Static<typeof ListQuerySchema>
+
+export const CategoriesSchema = Type.Array(Type.String())
 
 export const ProductListSchema = Type.Object({
   items: Type.Array(ProductSchema),

@@ -7,6 +7,7 @@ export interface ImportRow {
   image: string
   price: number
   description: string | null
+  category: string | null
 }
 
 interface DummyProduct {
@@ -15,6 +16,7 @@ interface DummyProduct {
   price: number
   description: string | null
   thumbnail: string
+  category: string | null
 }
 
 interface DummyResponse {
@@ -33,7 +35,7 @@ export async function fetchAllProducts(pageSize = 30): Promise<ImportRow[]> {
   while (skip < total) {
     const url =
       `${config.dummyJsonUrl}/products` +
-      `?limit=${pageSize}&skip=${skip}&select=sku,title,price,description,thumbnail`
+      `?limit=${pageSize}&skip=${skip}&select=sku,title,price,description,thumbnail,category`
 
     const res = await fetch(url)
     if (!res.ok) {
@@ -53,6 +55,7 @@ export async function fetchAllProducts(pageSize = 30): Promise<ImportRow[]> {
         image: p.thumbnail,
         price: p.price,
         description: p.description ?? null,
+        category: p.category ?? null,
       })
     }
 

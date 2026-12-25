@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import {
   BuySchema,
+  CategoriesSchema,
   CreateProductSchema,
   ImportResultSchema,
   ListQuerySchema,
@@ -32,6 +33,18 @@ export const productRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => service.list(request.query)
+  )
+
+  // Static path registered before '/products/:sku' is fine — Fastify routes
+  // static segments ahead of parametric ones.
+  app.get(
+    '/products/categories',
+    {
+      schema: {
+        response: { 200: CategoriesSchema },
+      },
+    },
+    async () => service.categories()
   )
 
   app.get(

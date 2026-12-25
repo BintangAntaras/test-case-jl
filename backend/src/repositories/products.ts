@@ -7,7 +7,7 @@ import type {
 } from '../schemas/products.ts'
 
 const importColumns = new pgp.helpers.ColumnSet(
-  ['sku', 'title', 'image', 'price', 'description'],
+  ['sku', 'title', 'image', 'price', 'description', 'category'],
   { table: 'products' }
 )
 
@@ -19,6 +19,7 @@ const selectProduct = `
          p.image,
          p.price::float8 AS price,
          p.description,
+         p.category,
          COALESCE(SUM(a.qty), 0)::int AS stock
   FROM products p
   LEFT JOIN adjustment_transactions a ON a.sku = p.sku
@@ -26,21 +27,35 @@ const selectProduct = `
 
 export async function list(
   limit: number,
-  offset: number
+  offset: number,
+  category?: string
 ): Promise<{ items: Product[]; total: number }> {
+  const filter = category ? 'WHERE p.category = $(category)' : ''
+  const params = category ? { limit, offset, category } : { limit, offset }
   return db.task(async (t) => {
     const items = await t.any<Product>(
       `${selectProduct}
+       ${filter}
        GROUP BY p.sku
        ORDER BY p.sku
        LIMIT $(limit) OFFSET $(offset)`,
-      { limit, offset }
+      params
     )
     const { total } = await t.one<{ total: number }>(
-      'SELECT COUNT(*)::int AS total FROM products'
+      `SELECT COUNT(*)::int AS total FROM products p ${filter}`,
+      category ? { category } : {}
     )
     return { items, total }
   })
+}
+
+export async function listCategories(): Promise<string[]> {
+  const rows = await db.any<{ category: string }>(
+    `SELECT DISTINCT category FROM products
+     WHERE category IS NOT NULL
+     ORDER BY category`
+  )
+  return rows.map((r) => r.category)
 }
 
 export async function findBySku(sku: string): Promise<Product | null> {
@@ -53,11 +68,15 @@ export async function findBySku(sku: string): Promise<Product | null> {
 // Returns null when the SKU already exists (ON CONFLICT DO NOTHING).
 export async function create(data: CreateProduct): Promise<Product | null> {
   const inserted = await db.oneOrNone<{ sku: string }>(
-    `INSERT INTO products (sku, title, image, price, description)
-     VALUES ($(sku), $(title), $(image), $(price), $(description))
+    `INSERT INTO products (sku, title, image, price, description, category)
+     VALUES ($(sku), $(title), $(image), $(price), $(description), $(category))
      ON CONFLICT (sku) DO NOTHING
      RETURNING sku`,
-    { ...data, description: data.description ?? null }
+    {
+      ...data,
+      description: data.description ?? null,
+      category: data.category ?? null,
+    }
   )
   return inserted ? findBySku(inserted.sku) : null
 }
@@ -72,10 +91,16 @@ export async function update(
      SET title = $(title),
          image = $(image),
          price = $(price),
-         description = $(description)
+         description = $(description),
+         category = $(category)
      WHERE sku = $(sku)
      RETURNING sku`,
-    { ...data, sku, description: data.description ?? null }
+    {
+      ...data,
+      sku,
+      description: data.description ?? null,
+      category: data.category ?? null,
+    }
   )
   return updated ? findBySku(updated.sku) : null
 }

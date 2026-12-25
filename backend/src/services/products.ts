@@ -8,10 +8,14 @@ import type {
   UpdateProduct,
 } from '../schemas/products.ts'
 
-export async function list({ page, limit }: ListQuery) {
+export async function list({ page, limit, category }: ListQuery) {
   const offset = (page - 1) * limit
-  const { items, total } = await repo.list(limit, offset)
+  const { items, total } = await repo.list(limit, offset, category)
   return { items, total, page, limit }
+}
+
+export function categories() {
+  return repo.listCategories()
 }
 
 export async function detail(sku: string) {
