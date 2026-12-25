@@ -22,6 +22,7 @@ export default function ProductsPage() {
   const category = useProductsStore((s) => s.category)
   const categories = useProductsStore((s) => s.categories)
   const setCategory = useProductsStore((s) => s.setCategory)
+  const setSearch = useProductsStore((s) => s.setSearch)
   const loadCategories = useProductsStore((s) => s.loadCategories)
   const hasMore = useProductsStore((s) => s.hasMore)
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
@@ -33,7 +34,9 @@ export default function ProductsPage() {
   const [deleting, setDeleting] = useState(false)
   const [importing, setImporting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [searchInput, setSearchInput] = useState('')
   const sentinelRef = useRef<HTMLDivElement | null>(null)
+  const firstSearch = useRef(true)
 
   const deleteTarget = items.find((p) => p.sku === deleteSku)
 
@@ -42,6 +45,17 @@ export default function ProductsPage() {
     loadNext()
     loadCategories()
   }, [loadNext, loadCategories])
+
+  // Debounce the search box so we don't query on every keystroke. Skips the
+  // initial mount (the effect above already loads the first page).
+  useEffect(() => {
+    if (firstSearch.current) {
+      firstSearch.current = false
+      return
+    }
+    const timer = setTimeout(() => setSearch(searchInput.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, setSearch])
 
   // Infinite scroll: load the next page when the sentinel scrolls into view.
   useEffect(() => {
@@ -100,10 +114,18 @@ export default function ProductsPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold">
             Products <span className="text-sm text-gray-500">({total})</span>
           </h1>
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search by title or SKU…"
+            aria-label="Search products"
+            className="w-56 rounded-lg border border-black/15 bg-surface px-3 py-1.5 text-sm outline-none focus:border-blue-500"
+          />
           <select
             value={category ?? ''}
             onChange={(e) => setCategory(e.target.value || null)}
@@ -170,7 +192,9 @@ export default function ProductsPage() {
 
       {items.length === 0 && !loading && !error && (
         <p className="py-16 text-center text-gray-500">
-          No products yet. Import from DummyJSON or add one.
+          {searchInput || category
+            ? 'No products match your search.'
+            : 'No products yet. Import from DummyJSON or add one.'}
         </p>
       )}
       {loading && <p className="py-6 text-center text-gray-500">Loading…</p>}

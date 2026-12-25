@@ -43,6 +43,7 @@ export const ListQuerySchema = Type.Object({
   // Keyset cursor: the sku of the last item from the previous page.
   cursor: Type.Optional(Type.String({ minLength: 1 })),
   category: Type.Optional(Type.String({ minLength: 1 })),
+  search: Type.Optional(Type.String({ minLength: 1 })),
 })
 export type ListQuery = Static<typeof ListQuerySchema>
 

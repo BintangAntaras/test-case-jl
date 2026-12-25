@@ -89,11 +89,12 @@ export const api = {
   },
 
   products: {
-    list: (limit = 8, cursor?: string, category?: string) =>
+    list: (limit = 8, cursor?: string, category?: string, search?: string) =>
       request<ProductPage>(
         `/products?limit=${limit}` +
           (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '') +
-          (category ? `&category=${encodeURIComponent(category)}` : '')
+          (category ? `&category=${encodeURIComponent(category)}` : '') +
+          (search ? `&search=${encodeURIComponent(search)}` : '')
       ),
     categories: () => request<string[]>('/products/categories'),
     detail: (s: string) => request<Product>(`/products/${sku(s)}`),

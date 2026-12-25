@@ -40,24 +40,31 @@ const selectProduct = `
 export async function list(
   limit: number,
   cursor?: string,
-  category?: string
+  category?: string,
+  search?: string
 ): Promise<{ items: Product[]; total: number; nextCursor: string | null }> {
-  const conditions = ['p.deleted_at IS NULL']
+  // Filters apply to both the page and the total count; the cursor only to the page.
+  const filters = ['p.deleted_at IS NULL']
   const params: Record<string, unknown> = { limit }
   if (category) {
-    conditions.push('p.category = $(category)')
+    filters.push('p.category = $(category)')
     params.category = category
   }
+  if (search) {
+    filters.push('(p.title ILIKE $(search) OR p.sku ILIKE $(search))')
+    params.search = `%${search}%`
+  }
+
+  const pageConditions = [...filters]
   if (cursor) {
-    conditions.push('p.sku > $(cursor)')
+    pageConditions.push('p.sku > $(cursor)')
     params.cursor = cursor
   }
-  const where = `WHERE ${conditions.join(' AND ')}`
 
   return db.task(async (t) => {
     const items = await t.any<Product>(
       `${selectProduct}
-       ${where}
+       WHERE ${pageConditions.join(' AND ')}
        GROUP BY p.sku
        ORDER BY p.sku
        LIMIT $(limit)`,
@@ -65,9 +72,8 @@ export async function list(
     )
     // total reflects the full filtered set (ignores the cursor) for display.
     const { total } = await t.one<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM products p
-       WHERE p.deleted_at IS NULL ${category ? 'AND p.category = $(category)' : ''}`,
-      category ? { category } : {}
+      `SELECT COUNT(*)::int AS total FROM products p WHERE ${filters.join(' AND ')}`,
+      params
     )
     const nextCursor =
       items.length === limit ? items[items.length - 1].sku : null

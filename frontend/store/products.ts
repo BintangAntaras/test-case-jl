@@ -18,10 +18,12 @@ interface ProductsState {
   hasMore: boolean
   category: string | null // null = all categories
   categories: string[]
+  search: string // '' = no search
   loadNext: () => Promise<void>
   reload: () => Promise<void>
   loadCategories: () => Promise<void>
   setCategory: (category: string | null) => Promise<void>
+  setSearch: (search: string) => Promise<void>
   create: (input: CreateProductInput) => Promise<void>
   update: (sku: string, input: UpdateProductInput) => Promise<void>
   remove: (sku: string) => Promise<void>
@@ -38,16 +40,18 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
   hasMore: true,
   category: null,
   categories: [],
+  search: '',
 
   loadNext: async () => {
-    const { loading, hasMore, cursor, items, category } = get()
+    const { loading, hasMore, cursor, items, category, search } = get()
     if (loading || !hasMore) return
     set({ loading: true, error: null })
     try {
       const res = await api.products.list(
         PAGE_SIZE,
         cursor ?? undefined,
-        category ?? undefined
+        category ?? undefined,
+        search || undefined
       )
       set({
         items: [...items, ...res.items],
@@ -77,6 +81,11 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
 
   setCategory: async (category) => {
     set({ category })
+    await get().reload()
+  },
+
+  setSearch: async (search) => {
+    set({ search })
     await get().reload()
   },
 

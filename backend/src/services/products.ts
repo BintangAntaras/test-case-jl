@@ -8,8 +8,8 @@ import type {
   UpdateProduct,
 } from '../schemas/products.ts'
 
-export async function list({ limit, cursor, category }: ListQuery) {
-  return repo.list(limit, cursor, category)
+export async function list({ limit, cursor, category, search }: ListQuery) {
+  return repo.list(limit, cursor, category, search)
 }
 
 export function categories() {
