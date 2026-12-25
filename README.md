@@ -102,6 +102,7 @@ curl -X POST http://localhost:3001/products/import
 | `npm run seed:admin` | Create/reset the admin account (from env or `-- <email> <password>`) |
 | `npm test` | Run unit tests (Node's built-in test runner via `tsx`) |
 | `npm run test:integration` | Run DB-backed integration tests (needs a migrated Postgres) |
+| `npm run lint` | Lint the backend (ESLint + typescript-eslint) |
 
 **Frontend**
 
