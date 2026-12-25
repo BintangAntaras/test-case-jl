@@ -9,7 +9,8 @@
     "migrate": "tsx src/migrate.ts",
     "seed:admin": "tsx src/seed-admin.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
-    "test:integration": "node --import tsx --test \"src/**/*.itest.ts\""
+    "test:integration": "node --import tsx --test \"src/**/*.itest.ts\"",
+    "lint": "eslint src"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
@@ -20,8 +21,11 @@
     "typebox": "^1.4.12"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.10.1",
+    "eslint": "^10.17.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.77.0"
   }
 }
