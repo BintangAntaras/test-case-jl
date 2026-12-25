@@ -6,7 +6,7 @@ const PAGE_SIZE = 8
 
 interface ProductsState {
   items: Product[]
-  page: number
+  cursor: string | null // last loaded sku; null before the first page
   total: number
   loading: boolean
   error: string | null
@@ -25,7 +25,7 @@ interface ProductsState {
 
 export const useProductsStore = create<ProductsState>((set, get) => ({
   items: [],
-  page: 0,
+  cursor: null,
   total: 0,
   loading: false,
   error: null,
@@ -34,18 +34,20 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
   categories: [],
 
   loadNext: async () => {
-    const { loading, hasMore, page, items, category } = get()
+    const { loading, hasMore, cursor, items, category } = get()
     if (loading || !hasMore) return
     set({ loading: true, error: null })
     try {
-      const next = page + 1
-      const res = await api.products.list(next, PAGE_SIZE, category ?? undefined)
-      const merged = next === 1 ? res.items : [...items, ...res.items]
+      const res = await api.products.list(
+        PAGE_SIZE,
+        cursor ?? undefined,
+        category ?? undefined
+      )
       set({
-        items: merged,
-        page: next,
+        items: [...items, ...res.items],
+        cursor: res.nextCursor,
         total: res.total,
-        hasMore: merged.length < res.total,
+        hasMore: res.nextCursor !== null,
         loading: false,
       })
     } catch (e) {
@@ -54,7 +56,7 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
   },
 
   reload: async () => {
-    set({ items: [], page: 0, total: 0, hasMore: true, error: null })
+    set({ items: [], cursor: null, total: 0, hasMore: true, error: null })
     await get().loadNext()
   },
 

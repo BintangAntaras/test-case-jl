@@ -39,8 +39,9 @@ export const SkuParamsSchema = Type.Object({
 })
 
 export const ListQuerySchema = Type.Object({
-  page: Type.Integer({ minimum: 1, default: 1 }),
   limit: Type.Integer({ minimum: 1, maximum: 100, default: 8 }),
+  // Keyset cursor: the sku of the last item from the previous page.
+  cursor: Type.Optional(Type.String({ minLength: 1 })),
   category: Type.Optional(Type.String({ minLength: 1 })),
 })
 export type ListQuery = Static<typeof ListQuerySchema>
@@ -50,8 +51,8 @@ export const CategoriesSchema = Type.Array(Type.String())
 export const ProductListSchema = Type.Object({
   items: Type.Array(ProductSchema),
   total: Type.Integer(),
-  page: Type.Integer(),
-  limit: Type.Integer(),
+  // Pass this back as `cursor` to fetch the next page; null means no more.
+  nextCursor: NullableString,
 })
 
 export const ImportResultSchema = Type.Object({

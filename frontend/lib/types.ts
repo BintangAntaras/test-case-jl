@@ -52,6 +52,13 @@ export interface Paginated<T> {
   limit: number
 }
 
+// Products use keyset pagination (cursor = last sku); null cursor = no more.
+export interface ProductPage {
+  items: Product[]
+  total: number
+  nextCursor: string | null
+}
+
 export interface ImportResult {
   total: number
   imported: number

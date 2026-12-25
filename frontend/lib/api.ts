@@ -5,6 +5,7 @@ import type {
   ImportResult,
   Paginated,
   Product,
+  ProductPage,
   UpdateProductInput,
   User,
 } from './types'
@@ -88,9 +89,10 @@ export const api = {
   },
 
   products: {
-    list: (page: number, limit = 8, category?: string) =>
-      request<Paginated<Product>>(
-        `/products?page=${page}&limit=${limit}` +
+    list: (limit = 8, cursor?: string, category?: string) =>
+      request<ProductPage>(
+        `/products?limit=${limit}` +
+          (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '') +
           (category ? `&category=${encodeURIComponent(category)}` : '')
       ),
     categories: () => request<string[]>('/products/categories'),
