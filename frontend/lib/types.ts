@@ -17,6 +17,7 @@ export interface Product {
   image: string
   price: number
   description: string | null
+  category: string | null
   stock: number
 }
 
@@ -26,6 +27,7 @@ export interface CreateProductInput {
   image: string
   price: number
   description?: string | null
+  category?: string | null
 }
 
 export interface UpdateProductInput {
@@ -33,6 +35,7 @@ export interface UpdateProductInput {
   image: string
   price: number
   description?: string | null
+  category?: string | null
 }
 
 export interface Adjustment {

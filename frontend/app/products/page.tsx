@@ -16,6 +16,10 @@ export default function ProductsPage() {
   const loadNext = useProductsStore((s) => s.loadNext)
   const remove = useProductsStore((s) => s.remove)
   const importFromDummyJson = useProductsStore((s) => s.importFromDummyJson)
+  const category = useProductsStore((s) => s.category)
+  const categories = useProductsStore((s) => s.categories)
+  const setCategory = useProductsStore((s) => s.setCategory)
+  const loadCategories = useProductsStore((s) => s.loadCategories)
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
 
   const [addOpen, setAddOpen] = useState(false)
@@ -24,10 +28,11 @@ export default function ProductsPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
 
-  // Initial page load.
+  // Initial page load + category options.
   useEffect(() => {
     loadNext()
-  }, [loadNext])
+    loadCategories()
+  }, [loadNext, loadCategories])
 
   // Infinite scroll: load the next page when the sentinel scrolls into view.
   useEffect(() => {
@@ -48,6 +53,7 @@ export default function ProductsPage() {
     setNotice(null)
     try {
       const r = await importFromDummyJson()
+      await loadCategories()
       setNotice(`Imported ${r.imported}, skipped ${r.skipped}.`)
     } catch (e) {
       setNotice(errorMessage(e))
@@ -68,9 +74,24 @@ export default function ProductsPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">
-          Products <span className="text-sm text-gray-500">({total})</span>
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-semibold">
+            Products <span className="text-sm text-gray-500">({total})</span>
+          </h1>
+          <select
+            value={category ?? ''}
+            onChange={(e) => setCategory(e.target.value || null)}
+            className="rounded border border-black/15 bg-transparent px-2 py-1.5 text-sm"
+            aria-label="Filter by category"
+          >
+            <option value="">All Categories</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
         {isAdmin && (
           <div className="flex gap-2">
             <button

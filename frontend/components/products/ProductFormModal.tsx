@@ -5,7 +5,14 @@ import { Modal } from '@/components/Modal'
 import { errorMessage } from '@/lib/api'
 import { useProductsStore } from '@/store/products'
 
-const empty = { sku: '', title: '', image: '', price: '', description: '' }
+const empty = {
+  sku: '',
+  title: '',
+  image: '',
+  price: '',
+  category: '',
+  description: '',
+}
 
 interface ProductFormModalProps {
   open: boolean
@@ -32,6 +39,7 @@ export function ProductFormModal({ open, onClose }: ProductFormModalProps) {
         title: form.title.trim(),
         image: form.image.trim(),
         price: Number(form.price),
+        category: form.category.trim() || null,
         description: form.description.trim() || null,
       })
       setForm(empty)
@@ -87,6 +95,14 @@ export function ProductFormModal({ open, onClose }: ProductFormModalProps) {
             value={form.price}
             onChange={field('price')}
             required
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Category (optional)
+          <input
+            className="rounded border border-black/15 bg-transparent px-3 py-2"
+            value={form.category}
+            onChange={field('category')}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">

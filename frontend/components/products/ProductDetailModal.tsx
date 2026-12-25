@@ -54,6 +54,8 @@ function DetailContent({ sku }: { sku: string }) {
         <dd>{product.sku}</dd>
         <dt className="text-gray-500">Price</dt>
         <dd>${product.price.toFixed(2)}</dd>
+        <dt className="text-gray-500">Category</dt>
+        <dd>{product.category ?? '—'}</dd>
         <dt className="text-gray-500">Stock</dt>
         <dd>{product.stock}</dd>
       </dl>

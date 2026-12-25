@@ -88,8 +88,12 @@ export const api = {
   },
 
   products: {
-    list: (page: number, limit = 8) =>
-      request<Paginated<Product>>(`/products?page=${page}&limit=${limit}`),
+    list: (page: number, limit = 8, category?: string) =>
+      request<Paginated<Product>>(
+        `/products?page=${page}&limit=${limit}` +
+          (category ? `&category=${encodeURIComponent(category)}` : '')
+      ),
+    categories: () => request<string[]>('/products/categories'),
     detail: (s: string) => request<Product>(`/products/${sku(s)}`),
     create: (data: CreateProductInput) =>
       request<Product>('/products', {
